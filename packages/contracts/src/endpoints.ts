@@ -6,6 +6,7 @@ import * as T from "./tickets"
 import * as B from "./business"
 import * as I from "./insights"
 import * as S from "./system"
+import * as A from "./account"
 
 /**
  * The v1 API. Both backends (Next.js route handlers now, NestJS later)
@@ -25,6 +26,12 @@ export const endpoints = {
   contact: endpoint({ method: "POST", path: "/v1/public/contact", access: "public", body: C.ContactBody, response: Ok }),
   sendFeedback: endpoint({ method: "POST", path: "/v1/public/tickets/:token/feedback", access: "public", params: C.TokenParams, body: C.FeedbackBody, response: Ok }),
 
+  getInvite: endpoint({ method: "GET", path: "/v1/public/invites/:token", access: "public", params: A.InviteParams, response: A.InvitePreviewResponse }),
+
+  // Account · any signed-in user
+  me: endpoint({ method: "GET", path: "/v1/me", access: "user", response: A.MeResponse }),
+  acceptInvite: endpoint({ method: "POST", path: "/v1/invites/:token/accept", access: "user", params: A.InviteParams, response: A.MeResponse }),
+
   // Queues · owner, staff
   listQueues: endpoint({ method: "GET", path: "/v1/queues", access: "staff", response: Q.ListQueuesResponse }),
   createQueue: endpoint({ method: "POST", path: "/v1/queues", access: "owner", body: Q.CreateQueueBody, response: Q.QueueResponse }),
@@ -43,7 +50,7 @@ export const endpoints = {
   getBusiness: endpoint({ method: "GET", path: "/v1/business", access: "owner", response: B.GetBusinessResponse }),
   updateBusiness: endpoint({ method: "PATCH", path: "/v1/business", access: "owner", body: B.UpdateBusinessBody, response: B.BusinessResponse }),
   updateSettings: endpoint({ method: "PATCH", path: "/v1/business/settings", access: "owner", body: B.UpdateSettingsBody, response: B.SettingsResponse }),
-  onboarding: endpoint({ method: "POST", path: "/v1/onboarding", access: "owner", body: B.OnboardingBody, response: B.OnboardingResponse }),
+  onboarding: endpoint({ method: "POST", path: "/v1/onboarding", access: "user", body: B.OnboardingBody, response: B.OnboardingResponse }),
   listCounters: endpoint({ method: "GET", path: "/v1/counters", access: "staff", response: B.ListCountersResponse }),
   createCounter: endpoint({ method: "POST", path: "/v1/counters", access: "owner", body: B.CreateCounterBody, response: B.CounterResponse }),
   updateCounter: endpoint({ method: "PATCH", path: "/v1/counters/:id", access: "staff", params: B.CounterParams, body: B.UpdateCounterBody, response: B.CounterResponse }),

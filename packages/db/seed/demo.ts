@@ -20,6 +20,9 @@ export const DEMO_COUNTERS = [
   { id: "counter-3", name: "Counter 3", queueIds: ["q-demo-lab"] },
 ] as const
 
+/** Vikram's open invite: `/invite/demo-invite-vikram-0001`. */
+export const DEMO_INVITE_TOKEN = "demo-invite-vikram-0001"
+
 /** The demo team, shown on the Staff tab. The owner is the demo login. */
 const DEMO_STAFF = [
   { id: DEMO_OWNER_ID, name: "Neha Arora", email: "neha@easyq-demo.in", role: "owner", counterId: null, status: "active" },
@@ -108,6 +111,9 @@ export async function seedDemo(repos: Repositories, services: Services, now = ne
     await repos.staff.create({
       ...member,
       businessId: DEMO_BUSINESS_ID,
+      // Demo logins arrive in session 8; until then nobody signs in as the demo team.
+      userId: null,
+      inviteToken: member.status === "invited" ? DEMO_INVITE_TOKEN : null,
       invitedAt: new Date(now.getTime() + i),
       lastActiveAt: member.status === "active" ? now : null,
     })

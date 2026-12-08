@@ -34,6 +34,19 @@ export const isApiError = (e: unknown): e is ApiError => e instanceof ApiError
 export const errorMessage = (e: unknown, fallback = "Please try again.") =>
   e instanceof Error && e.message ? e.message : fallback
 
+/**
+ * How the client signs requests. The auth provider registers a getter for the current
+ * Supabase access token; every call sends it as `Authorization: Bearer …` (never cookies),
+ * so the same client works against NestJS.
+ */
+let accessToken: () => Promise<string | null> = async () => null
+let onUnauthorized: () => void = () => {}
+
+export function configureAuth(options: { accessToken: () => Promise<string | null>; onUnauthorized: () => void }) {
+  accessToken = options.accessToken
+  onUnauthorized = options.onUnauthorized
+}
+
 async function call<T extends Endpoint>(endpoint: T, input: EndpointInput<T>): Promise<EndpointResponse<T>> {
   const { params, query, body } = input as { params?: Record<string, string>; query?: Record<string, unknown>; body?: unknown }
   const search = query
@@ -45,11 +58,18 @@ async function call<T extends Endpoint>(endpoint: T, input: EndpointInput<T>): P
     : ""
   const url = `${publicEnv.NEXT_PUBLIC_API_URL}${buildPath(endpoint.path, params)}${search ? `?${search}` : ""}`
 
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers["Content-Type"] = "application/json"
+  if (endpoint.access !== "public" && endpoint.access !== "display") {
+    const token = await accessToken()
+    if (token) headers.Authorization = `Bearer ${token}`
+  }
+
   let response: Response
   try {
     response = await fetch(url, {
       method: endpoint.method,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
     })
@@ -60,6 +80,7 @@ async function call<T extends Endpoint>(endpoint: T, input: EndpointInput<T>): P
   const json: unknown = await response.json().catch(() => null)
 
   if (!response.ok) {
+    if (response.status === 401 && endpoint.access !== "display") onUnauthorized()
     const parsed = ErrorResponse.safeParse(json)
     if (parsed.success) throw new ApiError(parsed.data.error.code, parsed.data.error.message, response.status)
     throw new ApiError("INTERNAL", `Request failed (${response.status})`, response.status)
@@ -86,6 +107,11 @@ export const api = {
     subscribePush: (token: string, body: Body<typeof E.subscribePush>) => call(E.subscribePush, { params: { token }, body }),
     sendFeedback: (token: string, body: Body<typeof E.sendFeedback>) => call(E.sendFeedback, { params: { token }, body }),
     contact: (body: Body<typeof E.contact>) => call(E.contact, { body }),
+    getInvite: (token: string) => call(E.getInvite, { params: { token } }),
+  },
+  account: {
+    me: () => call(E.me, {}),
+    acceptInvite: (token: string) => call(E.acceptInvite, { params: { token } }),
   },
   queues: {
     list: () => call(E.listQueues, {}),

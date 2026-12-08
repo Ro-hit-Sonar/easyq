@@ -114,11 +114,13 @@ const toCounter = (row: CounterRow & { queues: { queueId: string }[] }): Counter
 const toStaff = (row: StaffRow): StaffRecord => ({
   id: row.id,
   businessId: row.businessId,
+  userId: row.userId,
   name: row.name,
   email: row.email,
   role: row.role as Role,
   counterId: row.counterId,
   status: row.status as StaffRecord["status"],
+  inviteToken: row.inviteToken,
   invitedAt: row.invitedAt,
   lastActiveAt: row.lastActiveAt,
 })
@@ -363,6 +365,16 @@ export class PrismaStaffRepository implements StaffRepository {
 
   async findByEmail(businessId: string, email: string) {
     const row = await this.db.staff.findFirst({ where: { businessId, email: { equals: email, mode: "insensitive" } } })
+    return row ? toStaff(row) : null
+  }
+
+  async findByUserId(userId: string) {
+    const row = await this.db.staff.findUnique({ where: { userId } })
+    return row ? toStaff(row) : null
+  }
+
+  async findByInviteToken(token: string) {
+    const row = await this.db.staff.findUnique({ where: { inviteToken: token } })
     return row ? toStaff(row) : null
   }
 

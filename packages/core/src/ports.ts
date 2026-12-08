@@ -97,15 +97,21 @@ export type QueuePatch = Partial<Pick<QueueRecord, "name" | "isOpen" | "maxSize"
 export interface StaffRecord {
   id: string
   businessId: string
+  /** The signed-in account (Supabase user id) once the person has joined. One business per account. */
+  userId: string | null
   name: string
   email: string
   role: Role
   counterId: string | null
   status: "invited" | "active"
+  /** Secret in the invite link while the invite is open; cleared when accepted. */
+  inviteToken: string | null
   invitedAt: Date
   lastActiveAt: Date | null
 }
-export type StaffPatch = Partial<Pick<StaffRecord, "name" | "role" | "counterId" | "status" | "lastActiveAt">>
+export type StaffPatch = Partial<
+  Pick<StaffRecord, "name" | "role" | "counterId" | "status" | "lastActiveAt" | "userId" | "inviteToken">
+>
 
 /** A "Book a demo" request from the contact page. */
 export type ContactRecord = z.output<typeof ContactBody> & { id: string; createdAt: Date }
@@ -161,6 +167,8 @@ export interface StaffRepository {
   listByBusiness(businessId: string): Promise<StaffRecord[]>
   findById(id: string): Promise<StaffRecord | null>
   findByEmail(businessId: string, email: string): Promise<StaffRecord | null>
+  findByUserId(userId: string): Promise<StaffRecord | null>
+  findByInviteToken(token: string): Promise<StaffRecord | null>
   create(record: StaffRecord): Promise<StaffRecord>
   update(id: string, patch: StaffPatch): Promise<StaffRecord>
   delete(id: string): Promise<void>
@@ -185,6 +193,22 @@ export interface Repositories {
   staff: StaffRepository
   feedback: FeedbackRepository
   contacts: ContactRepository
+}
+
+/** A person proven by a verified access token. Who they are, not what they may do. */
+export interface Identity {
+  /** The auth provider's user id (Supabase `sub`). */
+  userId: string
+  email: string
+  name: string
+}
+
+/**
+ * Turns a bearer token into an Identity, or null when it is missing, expired or forged.
+ * packages/auth implements it for Supabase; tests use a fake.
+ */
+export interface AuthVerifier {
+  verify(token: string): Promise<Identity | null>
 }
 
 export interface Clock {

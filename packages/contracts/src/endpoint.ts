@@ -1,7 +1,12 @@
 import type { z } from "zod"
 
 export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE"
-export type Access = "public" | "staff" | "owner" | "display"
+/**
+ * Who may call an endpoint. `user`: any signed-in person, even without a business yet.
+ * `staff`/`owner`: a member of a business (the services decide owner vs manager vs staff).
+ * `display`: the TV display key. `public`: anyone, rate limited.
+ */
+export type Access = "public" | "user" | "staff" | "owner" | "display"
 
 type Schema = z.ZodTypeAny
 

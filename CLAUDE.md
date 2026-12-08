@@ -34,13 +34,17 @@ apps/web/              Next.js 16 app: pages, components, thin /api/v1 route han
   hooks/use-staff-live.ts   live queues + counters for staff screens (same deal)
   hooks/use-live.ts    generic polling hook every other live page uses; hooks/use-qr.ts QR images
   lib/poster.ts        QR + A4 poster PNG rendering; lib/chime.ts counter check-in sound
-  lib/api-client.ts    the ONLY place the frontend calls fetch; one typed function per endpoint
+  lib/api-client.ts    the ONLY place the frontend calls fetch; one typed function per endpoint; sends the Bearer token
+  lib/supabase.ts      browser Supabase client, for sign-in/out ONLY (never data); lib/auth-routing.ts home per role, ?next= check
+  components/auth/     AuthProvider/useAuth (session + /v1/me), RequireAuth guard, AccountMenu, Google button
+  app/login, app/auth/callback, app/reset-password, app/invite/[token]   sign-in pages; /setup step 1 is sign-up
   lib/env.ts           browser-safe env (NEXT_PUBLIC_API_URL)
   lib/server/          server-only: env, services container (createServices), http `route()` helper, rate limit
   tests/               handler tests (call the real route files)
 apps/api/              NestJS, added after session 9
+packages/auth/         Supabase access-token verifier (jose, JWKS) + `bearerToken()`; shared with NestJS later
 packages/contracts/    zod schemas, error shape, `endpoints` list (method, path, access, params/query/body/response)
-packages/core/         services (Queue, Ticket, Counter, Business, Staff, Onboarding, Insights, Display, Contact, System), repository interfaces (ports.ts),
+packages/core/         services (Account, Queue, Ticket, Counter, Business, Staff, Onboarding, Insights, Display, Contact, System), repository interfaces (ports.ts),
                        AppError, Actor, logger, in-memory repositories (also the test fakes),
                        rules/ (pure functions: customer.ts — ticket stage, wait estimate, hold expiry, opening hours;
                        staff.ts — next to call, move back, average wait; insights.ts — ranges, totals, load)
@@ -53,7 +57,9 @@ claude-design/easyQ Landing Page-project/*.dc.html   the design frames (serve th
 Rules that follow from the layout:
 - `packages/core` imports nothing from Next, React, Prisma or Supabase.
 - Services return contract shapes (via `mappers.ts`) and throw `AppError(code, message)`. The `route()` helper turns errors into `{ error: { code, message } }` with the status from `errorStatus`.
-- Owner/staff service methods take an `Actor` first. Until session 6 `getActor()` returns the demo owner.
+- Auth: the browser signs in with Supabase and the API client sends `Authorization: Bearer <access token>`. `route()` verifies it (`authenticate()` → `packages/auth` verifier → `AccountService.resolve`) before parsing input: no/bad token → 401 on `user`/`staff`/`owner` endpoints; no business → 403 on `staff`/`owner`. Never read auth from cookies.
+- Owner/staff service methods take an `Actor` (auth user id, business id, role) first and check business and role themselves; `user` endpoints take an `Identity`. Membership = the `staff` row with that `user_id` (one business per account).
+- Every new signed-in endpoint is covered automatically by `apps/web/tests/authorization.test.ts` (401 matrix, owner B → 403 on owner A's ids); give it a valid body there.
 - The customer screen comes from `PublicTicket.stage`, computed in core (`ticketStage`); pages switch on it and never re-derive it.
 - Position is computed (`listWaiting` order: `joinedAt`, then number), never stored. Move back and transfer change `joinedAt`/`queueId`, never a stored position. Ticket numbers are per queue per service day in the business time zone. Display numbers look like `A-07`.
 - A new endpoint means: a schema and an `endpoints` entry in contracts, a service method with tests in core, a ≤15-line handler, and an `api.*` function.
@@ -89,7 +95,7 @@ pnpm db:deploy    # apply committed migrations (Supabase)
 pnpm db:seed      # seed the demo business (idempotent)
 ```
 
-Env: copy `apps/web/.env.example` to `apps/web/.env.local`. `DATABASE_URL` (Supabase transaction pooler, port 6543, `?pgbouncer=true`) for the app and `DIRECT_URL` (session pooler, port 5432) for migrations and the seed; Prisma reads that file too. Without `DATABASE_URL` the app runs in memory. For the Postgres tests set `TEST_DATABASE_URL` to a local database (e.g. `postgresql://localhost:5432/easyq_test`); never Supabase, the tests empty every table. CI runs them on a Postgres 15 service container.
+Env: copy `apps/web/.env.example` to `apps/web/.env.local`. `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for sign-in (the API verifies tokens with the same URL). `DATABASE_URL` (Supabase transaction pooler, port 6543, `?pgbouncer=true`) for the app and `DIRECT_URL` (session pooler, port 5432) for migrations and the seed; Prisma reads that file too. Without `DATABASE_URL` the app runs in memory. For the Postgres tests set `TEST_DATABASE_URL` to a local database (e.g. `postgresql://localhost:5432/easyq_test`); never Supabase, the tests empty every table. CI runs them on a Postgres 15 service container.
 
 ## Session workflow
 

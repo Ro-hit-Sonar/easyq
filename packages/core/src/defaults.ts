@@ -12,3 +12,6 @@ export const DEFAULT_SETTINGS: Settings = {
   pushAlerts: true,
   counterSound: true,
 }
+
+/** Time zone a new business starts in; service days and opening hours use it. */
+export const DEFAULT_TIMEZONE = "Asia/Kolkata"

@@ -8,9 +8,9 @@ import {
   matchPath,
   type ParsedInput,
 } from "@easyq/contracts"
-import { type Actor, isAppError, type Services } from "@easyq/core"
+import { type Actor, type Identity, isAppError, type Services } from "@easyq/core"
 import { ZodError, type z } from "zod"
-import { getActor, getLogger, getServices } from "./services"
+import { authenticate, getLogger, getServices } from "./services"
 import { clientKey, isRateLimited } from "./rate-limit"
 
 const API_PREFIX = "/api"
@@ -18,9 +18,18 @@ const API_PREFIX = "/api"
 interface HandlerContext<E extends Endpoint> {
   input: ParsedInput<E>
   services: Services
-  /** The caller. Only meaningful on owner/staff endpoints. */
+  /** The caller's place in their business. Only on `owner`/`staff` endpoints. */
   actor: () => Actor
+  /** The signed-in person. On `user`, `owner` and `staff` endpoints. */
+  identity: () => Identity
   request: Request
+}
+
+const SIGNED_IN: ReadonlySet<string> = new Set(["user", "staff", "owner"])
+const MEMBERS: ReadonlySet<string> = new Set(["staff", "owner"])
+
+const missing = (what: string) => () => {
+  throw new Error(`${what} is not available on this endpoint`)
 }
 
 export function errorResponse(code: ErrorCode, message: string): Response {
@@ -56,6 +65,22 @@ export function route<E extends Endpoint>(
       if (endpoint.access === "public" && isRateLimited(clientKey(request))) {
         return errorResponse("RATE_LIMITED", "Too many requests, please slow down")
       }
+      // Who may call: a verified token for signed-in endpoints, and a business for member ones.
+      // Which role may do what is checked by the services.
+      let actor: () => Actor = missing("actor")
+      let identity: () => Identity = missing("identity")
+      if (SIGNED_IN.has(endpoint.access)) {
+        const caller = await authenticate(request)
+        if (!caller.identity) return errorResponse("UNAUTHORIZED", "Please log in to continue")
+        const who = caller.identity
+        identity = () => who
+        if (MEMBERS.has(endpoint.access)) {
+          if (!caller.actor) return errorResponse("FORBIDDEN", "Set up your business or accept an invite first")
+          const member = caller.actor
+          actor = () => member
+        }
+      }
+
       const url = new URL(request.url)
       const pathname = url.pathname.slice(API_PREFIX.length)
       const input = {
@@ -65,7 +90,7 @@ export function route<E extends Endpoint>(
       } as unknown as ParsedInput<E>
 
       const services = await getServices()
-      const result = await handler({ input, services, actor: () => getActor(request), request })
+      const result = await handler({ input, services, actor, identity, request })
 
       const parsed = endpoint.response.safeParse(result)
       if (!parsed.success) {

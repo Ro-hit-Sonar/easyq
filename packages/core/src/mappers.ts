@@ -72,6 +72,7 @@ export function toStaff(s: StaffRecord): Staff {
     counterId: s.counterId,
     status: s.status,
     lastActiveAt: iso(s.lastActiveAt),
+    invitePath: s.status === "invited" && s.inviteToken ? `/invite/${s.inviteToken}` : null,
   }
 }
 

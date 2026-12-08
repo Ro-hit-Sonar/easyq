@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { InviteStaffBody, type Counter, type Staff } from "@easyq/contracts"
-import { Loader2, Plus, Trash2 } from "lucide-react"
+import { Check, Link2, Loader2, Plus, Trash2 } from "lucide-react"
 import { AdminMain, LoadState, PageTitle, Pill } from "@/components/admin/kit"
 import { AppHeader } from "@/components/app-header"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -97,8 +97,8 @@ export default function StaffPage() {
           </div>
         )}
         <p className="mt-4 text-[0.875rem] text-slate">
-          Counter staff call and serve tickets. Managers can also edit queues and see reports. Invites are recorded now; the
-          sign-in email goes out once accounts arrive.
+          Counter staff call and serve tickets. Managers can also edit queues and see reports. Send each invited person their
+          invite link: they sign in through it and join your team.
         </p>
       </AdminMain>
 
@@ -107,9 +107,13 @@ export default function StaffPage() {
         counters={data?.counters ?? []}
         onOpenChange={setInviteOpen}
         onInvite={async (body) => {
-          await api.staff.invite(body)
+          const { staff } = await api.staff.invite(body)
           await refresh()
-          toast({ title: `${body.email} invited` })
+          const copied = staff.invitePath ? await copyInvite(staff.invitePath) : false
+          toast({
+            title: `${body.email} invited`,
+            description: copied ? "Invite link copied. Send it to them." : "Copy their invite link from the list.",
+          })
         }}
       />
     </div>
@@ -181,7 +185,10 @@ function StaffRow({
         )}
       </td>
       <td className="px-6 py-3.5">
-        <Pill tone={s.status} />
+        <span className="inline-flex items-center gap-2">
+          <Pill tone={s.status} />
+          {s.invitePath && <CopyInviteButton path={s.invitePath} name={s.name} />}
+        </span>
       </td>
       <td className="px-6 py-3.5 text-slate">{timeAgo(s.lastActiveAt)}</td>
       <td className="px-6 py-3.5 text-right">
@@ -249,7 +256,7 @@ function InviteDialog({
       <DialogContent className="max-w-[460px] rounded-panel p-7">
         <DialogHeader className="text-left">
           <DialogTitle className="text-[1.625rem] font-medium">Invite staff</DialogTitle>
-          <DialogDescription className="text-slate">They’ll appear as invited until they sign in.</DialogDescription>
+          <DialogDescription className="text-slate">They’ll appear as invited until they open their invite link and sign in.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           <label className="flex flex-col gap-2 text-[0.875rem] font-semibold">
@@ -302,5 +309,36 @@ function InviteDialog({
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Copies the full invite link for a path like `/invite/<token>`. */
+async function copyInvite(path: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(`${window.location.origin}${path}`)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function CopyInviteButton({ path, name }: { path: string; name: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      type="button"
+      aria-label={`Copy invite link for ${name}`}
+      onClick={() =>
+        void copyInvite(path).then((ok) => {
+          if (!ok) return window.prompt("Copy this invite link", `${window.location.origin}${path}`)
+          setCopied(true)
+          setTimeout(() => setCopied(false), 2000)
+        })
+      }
+      className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-[0.8125rem] font-semibold text-ink hover:bg-mist"
+    >
+      {copied ? <Check className="h-3.5 w-3.5" /> : <Link2 className="h-3.5 w-3.5" />}
+      {copied ? "Copied" : "Copy invite link"}
+    </button>
   )
 }

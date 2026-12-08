@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import type { Counter, QueueWithTickets, Ticket } from "@easyq/contracts"
-import { Check, ChevronDown, Keyboard, Loader2, Pause, Play, UserRound } from "lucide-react"
+import { Check, ChevronDown, Keyboard, Loader2, Pause, Play } from "lucide-react"
+import { AccountMenu } from "@/components/auth/account-menu"
+import { useAuth } from "@/components/auth/auth-provider"
 import { EasyQLogo } from "@/components/easyq-logo"
 import {
   DropdownMenu,
@@ -203,8 +205,9 @@ export function CounterScreen() {
   })
 
   // Chime when the customer at this counter checks in ("Sound on counter screen" in Settings).
-  // Staff can't read business settings until session 6 roles, so the sound defaults to on.
-  const settings = useLive(() => api.business.get().then((r) => r.settings), 60_000)
+  // Only owners can read business settings; for everyone else the sound stays on.
+  const isOwner = useAuth().me?.membership?.role === "owner"
+  const settings = useLive(() => (isOwner ? api.business.get().then((r) => r.settings) : Promise.resolve(null)), 60_000, [isOwner])
   const soundOn = settings.data?.counterSound ?? true
   // Only a check-in we saw happen chimes: the ticket must have been on screen not yet checked in.
   const waitingForCheckIn = useRef(new Set<string>())
@@ -331,9 +334,7 @@ export function CounterScreen() {
           >
             <Keyboard className="h-5 w-5" />
           </button>
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo text-white" aria-label="Signed in as staff">
-            <UserRound className="h-5 w-5" />
-          </span>
+          <AccountMenu className="h-12 w-12 text-[0.8125rem]" />
         </div>
       </header>
 
