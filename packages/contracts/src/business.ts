@@ -30,6 +30,7 @@ export const UpdateCounterBody = z
     name: z.string().trim().min(1).max(40),
     queueIds: z.array(Id),
     isActive: z.boolean(),
+    isPaused: z.boolean(),
   })
   .partial()
 export const CounterResponse = z.object({ counter: Counter })

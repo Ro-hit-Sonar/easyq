@@ -18,7 +18,7 @@ function served(calledAt: string, minutes: number): TicketRecord {
   return {
     id: calledAt, token: calledAt, businessId: "b", queueId: "q", serviceDay: "2026-12-08", number: 1, name: "x",
     status: "served", counterId: null, joinedAt: called, calledAt: called, checkedInAt: null,
-    servedAt: new Date(called.getTime() + minutes * 60_000), endedAt: null, replacedById: null,
+    servedAt: new Date(called.getTime() + minutes * 60_000), endedAt: null, replacedById: null, movedBackAt: null,
   }
 }
 

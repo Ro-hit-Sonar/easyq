@@ -1,11 +1,12 @@
-import type { FeedbackBody, JoinQueueBody, PublicTicket, Ticket } from "@easyq/contracts"
+import type { CallNextBody, FeedbackBody, JoinQueueBody, PublicTicket, Ticket, TransferBody } from "@easyq/contracts"
 import type { z } from "zod"
 import { type Actor, assertSameBusiness } from "../actor"
 import { AppError, conflict, notFound } from "../errors"
 import { toPublicTicket, toTicket } from "../mappers"
-import type { BusinessRecord, QueueRecord, TicketRecord } from "../ports"
+import type { BusinessRecord, CounterRecord, QueueRecord, TicketRecord } from "../ports"
 import { serviceDay } from "../time"
 import { canRejoin } from "../rules/customer"
+import { canMoveBack, moveBackJoinedAt, nextToCall } from "../rules/staff"
 import type { ServiceDeps } from "./deps"
 import { loadSnapshot } from "./snapshot"
 
@@ -67,6 +68,23 @@ export class TicketService {
     return this.publicView(record)
   }
 
+  /** "Move back": a waiting customer lets a few people go first, once. */
+  async moveBack(token: string): Promise<PublicTicket> {
+    const ticket = await this.byToken(token)
+    const queue = await this.queue(ticket.queueId)
+    const business = await this.business(queue.businessId)
+    const waiting = await this.deps.repos.tickets.listWaiting(queue.id)
+    const index = waiting.findIndex((t) => t.id === ticket.id)
+    const position = index >= 0 ? index + 1 : null
+    if (!canMoveBack(ticket, position, waiting.length)) {
+      throw conflict(ticket.movedBackAt ? "You have already moved back once" : "There is no one behind you to let go first")
+    }
+    const joinedAt = moveBackJoinedAt(waiting, ticket.id, business.settings.moveBackPlaces)!
+    const updated = await this.deps.repos.tickets.update(ticket.id, { joinedAt, movedBackAt: this.deps.clock.now() })
+    this.deps.logger.info("ticket.moved_back", { ticketId: ticket.id, places: business.settings.moveBackPlaces })
+    return this.publicView(updated)
+  }
+
   /** One rating per served ticket. */
   async sendFeedback(token: string, input: z.output<typeof FeedbackBody>): Promise<void> {
     const ticket = await this.byToken(token)
@@ -83,6 +101,85 @@ export class TicketService {
       createdAt: this.deps.clock.now(),
     })
     this.deps.logger.info("ticket.feedback", { ticketId: ticket.id, rating: input.rating })
+  }
+
+  /**
+   * Calls the head of the waiting line, to a counter when one is given.
+   * Returns null when nobody is waiting.
+   */
+  async callNext(actor: Actor, queueId: string, input: z.output<typeof CallNextBody>): Promise<Ticket | null> {
+    const queue = await this.queue(queueId)
+    assertSameBusiness(actor, queue.businessId)
+    if (input.counterId) {
+      const counter = await this.counter(actor, input.counterId)
+      this.assertCanCall(counter)
+      if (!counter.queueIds.includes(queue.id)) throw conflict(`${counter.name} does not serve ${queue.name}`)
+    }
+    const next = nextToCall(await this.deps.repos.tickets.listWaiting(queue.id))
+    if (!next) return null
+    const updated = await this.deps.repos.tickets.update(next.id, {
+      status: "called",
+      calledAt: this.deps.clock.now(),
+      checkedInAt: null,
+      counterId: input.counterId ?? null,
+    })
+    this.deps.logger.info("ticket.called", { ticketId: next.id, queueId, counterId: input.counterId ?? null })
+    return toTicket(updated, queue)
+  }
+
+  /** Calls the same customer again; the hold time starts over. */
+  async callAgain(actor: Actor, id: string): Promise<Ticket> {
+    const ticket = await this.byId(id)
+    assertSameBusiness(actor, ticket.businessId)
+    if (ticket.status !== "called") throw conflict("Only a called ticket can be called again")
+    const updated = await this.deps.repos.tickets.update(id, { calledAt: this.deps.clock.now() })
+    this.deps.logger.info("ticket.called_again", { ticketId: id })
+    return toTicket(updated, await this.queue(updated.queueId))
+  }
+
+  /** The called customer did not come. They see the missed screen and may rejoin. */
+  async markNoShow(actor: Actor, id: string): Promise<Ticket> {
+    const ticket = await this.byId(id)
+    assertSameBusiness(actor, ticket.businessId)
+    if (ticket.status !== "called" && ticket.status !== "serving") throw conflict("Only a called ticket can be marked as a no-show")
+    const updated = await this.deps.repos.tickets.update(id, { status: "no_show", endedAt: this.deps.clock.now() })
+    this.deps.logger.info("ticket.no_show", { ticketId: id })
+    return toTicket(updated, await this.queue(updated.queueId))
+  }
+
+  /**
+   * Sends a ticket elsewhere. To a counter: the called customer goes to that counter instead.
+   * To another queue: the ticket waits there with a new number but keeps its place,
+   * because position follows the original join time. The token, and so the customer's link, stays the same.
+   */
+  async transfer(actor: Actor, id: string, input: z.output<typeof TransferBody>): Promise<Ticket> {
+    const ticket = await this.byId(id)
+    assertSameBusiness(actor, ticket.businessId)
+    if (!isActive(ticket)) throw conflict("This ticket is no longer in the queue")
+
+    if (input.counterId) {
+      if (ticket.status === "waiting") throw conflict("Call this ticket before sending it to a counter")
+      const counter = await this.counter(actor, input.counterId)
+      this.assertCanCall(counter)
+      if (!counter.queueIds.includes(ticket.queueId)) throw conflict(`${counter.name} does not serve this queue`)
+      const updated = await this.deps.repos.tickets.update(id, { counterId: counter.id })
+      this.deps.logger.info("ticket.transferred", { ticketId: id, counterId: counter.id })
+      return toTicket(updated, await this.queue(updated.queueId))
+    }
+
+    const target = await this.queue(input.queueId!)
+    assertSameBusiness(actor, target.businessId)
+    if (target.id === ticket.queueId) throw conflict("The ticket is already in this queue")
+    const updated = await this.deps.repos.tickets.update(id, {
+      queueId: target.id,
+      number: await this.deps.repos.tickets.nextNumber(target.id, ticket.serviceDay),
+      status: "waiting",
+      counterId: null,
+      calledAt: null,
+      checkedInAt: null,
+    })
+    this.deps.logger.info("ticket.transferred", { ticketId: id, queueId: target.id })
+    return toTicket(updated, target)
   }
 
   /** Staff mark a ticket as served. */
@@ -139,6 +236,7 @@ export class TicketService {
       servedAt: null,
       endedAt: null,
       replacedById: null,
+      movedBackAt: null,
     })
   }
 
@@ -154,6 +252,18 @@ export class TicketService {
       replacedByToken: replacement?.token ?? null,
       feedbackGiven: feedback !== null,
     })
+  }
+
+  private async counter(actor: Actor, id: string): Promise<CounterRecord> {
+    const counter = await this.deps.repos.counters.findById(id)
+    if (!counter) throw notFound("Counter")
+    assertSameBusiness(actor, counter.businessId)
+    return counter
+  }
+
+  private assertCanCall(counter: CounterRecord): void {
+    if (!counter.isActive) throw conflict(`${counter.name} is not in use`)
+    if (counter.isPaused) throw conflict(`${counter.name} is paused`)
   }
 
   private async byToken(token: string): Promise<TicketRecord> {

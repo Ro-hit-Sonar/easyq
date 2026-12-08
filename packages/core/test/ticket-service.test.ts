@@ -120,7 +120,7 @@ describe("TicketService", () => {
 })
 
 describe("TicketService · after the call", () => {
-  /** Stands in for the counter's call-next (session 3). */
+  /** Calls one named customer directly, so a test can pick who is called. */
   async function called(ctx: Awaited<ReturnType<typeof withQueue>>, name: string) {
     const joined = await ctx.services.tickets.join(ctx.queue.id, { name })
     const record = (await ctx.repos.tickets.findByToken(joined.token))!

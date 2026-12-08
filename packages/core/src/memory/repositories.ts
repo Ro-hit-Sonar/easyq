@@ -1,6 +1,9 @@
 import type {
   BusinessRecord,
   BusinessRepository,
+  CounterPatch,
+  CounterRecord,
+  CounterRepository,
   FeedbackRecord,
   FeedbackRepository,
   QueuePatch,
@@ -132,6 +135,35 @@ export class InMemoryTicketRepository implements TicketRepository {
   }
 }
 
+export class InMemoryCounterRepository implements CounterRepository {
+  private readonly rows = new Map<string, CounterRecord>()
+
+  async listByBusiness(businessId: string) {
+    return [...this.rows.values()]
+      .filter((c) => c.businessId === businessId)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.name.localeCompare(b.name, undefined, { numeric: true }))
+      .map(clone)
+  }
+
+  async findById(id: string) {
+    const row = this.rows.get(id)
+    return row ? clone(row) : null
+  }
+
+  async create(record: CounterRecord) {
+    this.rows.set(record.id, clone(record))
+    return clone(record)
+  }
+
+  async update(id: string, patch: CounterPatch) {
+    const row = this.rows.get(id)
+    if (!row) throw notFound("Counter")
+    const next = { ...row, ...patch }
+    this.rows.set(id, next)
+    return clone(next)
+  }
+}
+
 export class InMemoryFeedbackRepository implements FeedbackRepository {
   private readonly rows = new Map<string, FeedbackRecord>()
 
@@ -152,6 +184,7 @@ export function createInMemoryRepositories(): Repositories {
     businesses: new InMemoryBusinessRepository(),
     queues: new InMemoryQueueRepository(),
     tickets: new InMemoryTicketRepository(),
+    counters: new InMemoryCounterRepository(),
     feedback: new InMemoryFeedbackRepository(),
   }
 }

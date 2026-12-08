@@ -21,6 +21,7 @@ export const endpoints = {
   checkIn: endpoint({ method: "POST", path: "/v1/public/tickets/:token/check-in", access: "public", params: C.TokenParams, response: C.TicketResponse }),
   rejoin: endpoint({ method: "POST", path: "/v1/public/tickets/:token/rejoin", access: "public", params: C.TokenParams, response: C.TicketResponse }),
   subscribePush: endpoint({ method: "POST", path: "/v1/public/tickets/:token/push", access: "public", params: C.TokenParams, body: C.PushSubscriptionBody, response: Ok }),
+  moveBack: endpoint({ method: "POST", path: "/v1/public/tickets/:token/move-back", access: "public", params: C.TokenParams, response: C.TicketResponse }),
   sendFeedback: endpoint({ method: "POST", path: "/v1/public/tickets/:token/feedback", access: "public", params: C.TokenParams, body: C.FeedbackBody, response: Ok }),
 
   // Queues · owner, staff
@@ -41,9 +42,9 @@ export const endpoints = {
   getBusiness: endpoint({ method: "GET", path: "/v1/business", access: "owner", response: B.GetBusinessResponse }),
   updateSettings: endpoint({ method: "PATCH", path: "/v1/business/settings", access: "owner", body: B.UpdateSettingsBody, response: B.SettingsResponse }),
   onboarding: endpoint({ method: "POST", path: "/v1/onboarding", access: "owner", body: B.OnboardingBody, response: B.OnboardingResponse }),
-  listCounters: endpoint({ method: "GET", path: "/v1/counters", access: "owner", response: B.ListCountersResponse }),
+  listCounters: endpoint({ method: "GET", path: "/v1/counters", access: "staff", response: B.ListCountersResponse }),
   createCounter: endpoint({ method: "POST", path: "/v1/counters", access: "owner", body: B.CreateCounterBody, response: B.CounterResponse }),
-  updateCounter: endpoint({ method: "PATCH", path: "/v1/counters/:id", access: "owner", params: B.CounterParams, body: B.UpdateCounterBody, response: B.CounterResponse }),
+  updateCounter: endpoint({ method: "PATCH", path: "/v1/counters/:id", access: "staff", params: B.CounterParams, body: B.UpdateCounterBody, response: B.CounterResponse }),
   deleteCounter: endpoint({ method: "DELETE", path: "/v1/counters/:id", access: "owner", params: B.CounterParams, response: Ok }),
   listStaff: endpoint({ method: "GET", path: "/v1/staff", access: "owner", response: B.ListStaffResponse }),
   inviteStaff: endpoint({ method: "POST", path: "/v1/staff", access: "owner", body: B.InviteStaffBody, response: B.StaffResponse }),

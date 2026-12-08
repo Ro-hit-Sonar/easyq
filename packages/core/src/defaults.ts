@@ -7,4 +7,5 @@ export const DEFAULT_SETTINGS: Settings = {
   maxQueueSize: null,
   openingHours: [],
   welcomeMessage: "",
+  moveBackPlaces: 3,
 }

@@ -13,6 +13,13 @@ import * as venue from "@/app/api/v1/public/venues/[slug]/route"
 import * as checkIn from "@/app/api/v1/public/tickets/[token]/check-in/route"
 import * as rejoin from "@/app/api/v1/public/tickets/[token]/rejoin/route"
 import * as feedback from "@/app/api/v1/public/tickets/[token]/feedback/route"
+import * as moveBack from "@/app/api/v1/public/tickets/[token]/move-back/route"
+import * as callNext from "@/app/api/v1/queues/[id]/call-next/route"
+import * as noShow from "@/app/api/v1/tickets/[id]/no-show/route"
+import * as callAgain from "@/app/api/v1/tickets/[id]/call-again/route"
+import * as transfer from "@/app/api/v1/tickets/[id]/transfer/route"
+import * as counters from "@/app/api/v1/counters/route"
+import * as counterById from "@/app/api/v1/counters/[id]/route"
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`http://localhost/api${path}`, {
@@ -73,7 +80,7 @@ describe("/api/v1 handlers", () => {
 
   it("501 for contract endpoints not built yet, 404 for unknown paths", async () => {
     expect((await rest.GET(req("GET", "/v1/business"))).status).toBe(501)
-    expect((await rest.POST(req("POST", "/v1/queues/x/call-next"))).status).toBe(501)
+    expect((await rest.POST(req("POST", "/v1/counters"))).status).toBe(501)
     expect((await rest.GET(req("GET", "/v1/nope"))).status).toBe(404)
   })
 
@@ -100,5 +107,51 @@ describe("/api/v1 handlers", () => {
 
     const bad = await feedback.POST(req("POST", "/v1/public/tickets/demo-served/feedback", { rating: 9 }))
     expect(bad.status).toBe(400)
+  })
+
+  it("a counter runs a queue: call next, call again, no-show, transfer, pause", async () => {
+    const json = async (res: Response | Promise<Response>) => (await res).json()
+    const queue = (await json(queues.POST(req("POST", "/v1/queues", { name: "Counter test" })))).queue
+    const list = (await json(counters.GET(req("GET", "/v1/counters")))).counters
+    expect(list.map((c: { name: string }) => c.name)).toEqual(["Counter 1", "Counter 2", "Counter 3"])
+    await counterById.PATCH(req("PATCH", "/v1/counters/counter-2", { queueIds: ["q-demo-123", queue.id] }))
+
+    const asha = (await json(join.POST(req("POST", `/v1/public/queues/${queue.id}/tickets`, { name: "Asha" })))).ticket
+    const ben = (await json(join.POST(req("POST", `/v1/public/queues/${queue.id}/tickets`, { name: "Ben" })))).ticket
+
+    const called = (await json(callNext.POST(req("POST", `/v1/queues/${queue.id}/call-next`, { counterId: "counter-2" })))).ticket
+    expect(called).toMatchObject({ name: "Asha", status: "called", counterId: "counter-2" })
+    const view = (await json(ticket.GET(req("GET", `/v1/public/tickets/${asha.token}`)))).ticket
+    expect(view).toMatchObject({ stage: "your_turn", counterName: "Counter 2" })
+
+    expect((await callAgain.POST(req("POST", `/v1/tickets/${called.id}/call-again`))).status).toBe(200)
+    expect((await json(noShow.POST(req("POST", `/v1/tickets/${called.id}/no-show`)))).ticket.status).toBe("no_show")
+    expect((await json(ticket.GET(req("GET", `/v1/public/tickets/${asha.token}`)))).ticket.stage).toBe("missed")
+
+    const benId = (await json(callNext.POST(req("POST", `/v1/queues/${queue.id}/call-next`, {})))).ticket.id
+    const moved = (await json(transfer.POST(req("POST", `/v1/tickets/${benId}/transfer`, { queueId: "q-demo-456" })))).ticket
+    expect(moved).toMatchObject({ queueId: "q-demo-456", status: "waiting" })
+    expect((await json(ticket.GET(req("GET", `/v1/public/tickets/${ben.token}`)))).ticket.queueName).toBe("Appointments")
+    expect((await transfer.POST(req("POST", `/v1/tickets/${benId}/transfer`, {}))).status).toBe(400)
+
+    await counterById.PATCH(req("PATCH", "/v1/counters/counter-2", { isPaused: true }))
+    await join.POST(req("POST", `/v1/public/queues/${queue.id}/tickets`, { name: "Chen" }))
+    expect((await callNext.POST(req("POST", `/v1/queues/${queue.id}/call-next`, { counterId: "counter-2" }))).status).toBe(409)
+    await counterById.PATCH(req("PATCH", "/v1/counters/counter-2", { isPaused: false }))
+  })
+
+  it("closing a queue stops joins; move back on the customer side", async () => {
+    const json = async (res: Response | Promise<Response>) => (await res).json()
+    const queue = (await json(queues.POST(req("POST", "/v1/queues", { name: "Close test" })))).queue
+    const first = (await json(join.POST(req("POST", `/v1/public/queues/${queue.id}/tickets`, { name: "Asha" })))).ticket
+    await join.POST(req("POST", `/v1/public/queues/${queue.id}/tickets`, { name: "Ben" }))
+    expect((await json(moveBack.POST(req("POST", `/v1/public/tickets/${first.token}/move-back`)))).ticket.position).toBe(2)
+    expect((await moveBack.POST(req("POST", `/v1/public/tickets/${first.token}/move-back`))).status).toBe(409)
+
+    const closed = await json(queueById.PATCH(req("PATCH", `/v1/queues/${queue.id}`, { isOpen: false })))
+    expect(closed.queue.isOpen).toBe(false)
+    const refused = await join.POST(req("POST", `/v1/public/queues/${queue.id}/tickets`, { name: "Chen" }))
+    expect(refused.status).toBe(409)
+    expect((await refused.json()).error.code).toBe("QUEUE_CLOSED")
   })
 })

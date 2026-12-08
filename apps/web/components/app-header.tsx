@@ -70,7 +70,7 @@ export function AppHeader({
         <div className="ml-auto flex items-center gap-2 md:ml-0">
           {action ?? (
             <Button asChild variant="secondaryPill" size="sm36">
-              <Link href="/">Open counter</Link>
+              <Link href="/counter">Open counter</Link>
             </Button>
           )}
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo text-[0.6875rem] font-semibold text-white">

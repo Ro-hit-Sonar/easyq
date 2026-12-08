@@ -130,7 +130,37 @@ export function WaitingScreen({ ticket, onLeave, onShare }: { ticket: PublicTick
 
 // ---------------------------------------------------------------- Flow 4 · Almost your turn
 
-export function AlmostScreen({ ticket, onLeave }: { ticket: PublicTicket; onLeave: Action }) {
+function MoveBackButton({ ticket, onMoveBack }: { ticket: PublicTicket; onMoveBack: Action }) {
+  const [busy, moveBack] = useBusy(onMoveBack)
+  const places = ticket.moveBackPlaces
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Cta tone="white" size="md" disabled={busy}>
+          <Spinner show={busy} />
+          Need more time? Move back {places} {places === 1 ? "place" : "places"}
+        </Cta>
+      </AlertDialogTrigger>
+      <AlertDialogContent className="max-w-[360px] rounded-card">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Move back {places} {places === 1 ? "place" : "places"}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            The next {places === 1 ? "person goes" : `${places} people go`} first and you keep {ticket.displayNumber}. You can
+            do this once.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="rounded-full">Keep my place</AlertDialogCancel>
+          <AlertDialogAction className="rounded-full" onClick={() => void moveBack()}>
+            Move back
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+}
+
+export function AlmostScreen({ ticket, onLeave, onMoveBack }: { ticket: PublicTicket; onLeave: Action; onMoveBack: Action }) {
   const [onMyWay, setOnMyWay] = useState(false)
   const ahead = ticket.peopleAhead ?? 0
   return (
@@ -173,6 +203,7 @@ export function AlmostScreen({ ticket, onLeave }: { ticket: PublicTicket; onLeav
             "I’m on my way"
           )}
         </Cta>
+        {ticket.canMoveBack && <MoveBackButton ticket={ticket} onMoveBack={onMoveBack} />}
         <LeaveButton ticket={ticket} onLeave={onLeave} />
       </Footer>
     </CustomerPage>
@@ -210,7 +241,7 @@ export function YourTurnScreen({ ticket, onCheckIn }: { ticket: PublicTicket; on
         <h1 className="text-[2.5rem] font-medium leading-[1.05] tracking-[-0.02em]">It’s your turn</h1>
         <span className="text-[7rem] font-semibold leading-[0.9] tracking-[-0.04em]">{ticket.displayNumber}</span>
         <span className="flex h-[52px] items-center gap-2.5 rounded-full bg-ink px-[22px] text-lg font-semibold text-white">
-          Go to the counter
+          Go to {ticket.counterName ?? "the counter"}
           <ArrowRight className="h-[18px] w-[18px]" />
         </span>
       </div>
@@ -254,7 +285,8 @@ export function CheckedInScreen({ ticket }: { ticket: PublicTicket }) {
         </span>
         <h1 className="text-[2rem] font-medium leading-[1.15] tracking-[-0.01em]">You’re checked in</h1>
         <p className="max-w-[300px] text-base leading-[1.45] text-slate">
-          The counter is ready for you. Show this screen to the staff.
+          {ticket.counterName ? `${ticket.counterName} is ready for you.` : "The counter is ready for you."} Show this
+          screen to the staff.
         </p>
       </div>
 

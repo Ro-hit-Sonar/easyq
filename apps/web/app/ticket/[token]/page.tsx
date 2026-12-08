@@ -58,6 +58,7 @@ export default function TicketPage() {
 
   const leave = act(() => api.public.leave(token))
   const checkIn = act(() => api.public.checkIn(token))
+  const moveBack = act(() => api.public.moveBack(token))
   const rejoin = async () => {
     try {
       const { ticket: next } = await api.public.rejoin(token)
@@ -149,7 +150,7 @@ export default function TicketPage() {
     case "waiting":
       return <WaitingScreen ticket={ticket} onLeave={leave} onShare={() => void share()} />
     case "almost":
-      return <AlmostScreen ticket={ticket} onLeave={leave} />
+      return <AlmostScreen ticket={ticket} onLeave={leave} onMoveBack={moveBack} />
     case "your_turn":
       return <YourTurnScreen ticket={ticket} onCheckIn={checkIn} />
     case "checked_in":

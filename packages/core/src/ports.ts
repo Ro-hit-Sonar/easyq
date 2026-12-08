@@ -41,11 +41,38 @@ export interface TicketRecord {
   endedAt: Date | null
   /** Set when a missed ticket is rejoined: the id of the new ticket. */
   replacedById: string | null
+  /** When the customer used their one "move back". */
+  movedBackAt: Date | null
 }
 
 export type TicketPatch = Partial<
-  Pick<TicketRecord, "status" | "counterId" | "calledAt" | "checkedInAt" | "servedAt" | "endedAt" | "queueId" | "replacedById">
+  Pick<
+    TicketRecord,
+    | "status"
+    | "counterId"
+    | "calledAt"
+    | "checkedInAt"
+    | "servedAt"
+    | "endedAt"
+    | "queueId"
+    | "number"
+    | "joinedAt"
+    | "replacedById"
+    | "movedBackAt"
+  >
 >
+
+export interface CounterRecord {
+  id: string
+  businessId: string
+  name: string
+  /** Queues this counter calls from. */
+  queueIds: string[]
+  isActive: boolean
+  isPaused: boolean
+  createdAt: Date
+}
+export type CounterPatch = Partial<Pick<CounterRecord, "name" | "queueIds" | "isActive" | "isPaused">>
 
 export interface FeedbackRecord {
   id: string
@@ -89,6 +116,13 @@ export interface TicketRepository {
   deleteByQueue(queueId: string): Promise<void>
 }
 
+export interface CounterRepository {
+  listByBusiness(businessId: string): Promise<CounterRecord[]>
+  findById(id: string): Promise<CounterRecord | null>
+  create(record: CounterRecord): Promise<CounterRecord>
+  update(id: string, patch: CounterPatch): Promise<CounterRecord>
+}
+
 export interface FeedbackRepository {
   findByTicket(ticketId: string): Promise<FeedbackRecord | null>
   create(record: FeedbackRecord): Promise<FeedbackRecord>
@@ -98,6 +132,7 @@ export interface Repositories {
   businesses: BusinessRepository
   queues: QueueRepository
   tickets: TicketRepository
+  counters: CounterRepository
   feedback: FeedbackRepository
 }
 

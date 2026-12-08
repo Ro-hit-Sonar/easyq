@@ -1,6 +1,7 @@
 import { createConsoleLogger } from "../logger"
 import { type Clock, type IdGenerator, randomIds, type Repositories, systemClock } from "../ports"
 import type { Logger } from "../logger"
+import { CounterService } from "./counter-service"
 import { QueueService } from "./queue-service"
 import { SystemService } from "./system-service"
 import { TicketService } from "./ticket-service"
@@ -8,6 +9,7 @@ import { TicketService } from "./ticket-service"
 export interface Services {
   queues: QueueService
   tickets: TicketService
+  counters: CounterService
   system: SystemService
 }
 
@@ -31,9 +33,10 @@ export function createServices(repos: Repositories, options: CreateServicesOptio
   return {
     queues: new QueueService(deps),
     tickets: new TicketService(deps),
+    counters: new CounterService(deps),
     system: new SystemService(deps),
   }
 }
 
-export { QueueService, TicketService, SystemService }
+export { CounterService, QueueService, TicketService, SystemService }
 export type { ServiceDeps } from "./deps"

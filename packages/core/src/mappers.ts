@@ -1,5 +1,6 @@
-import type { Business, PublicQueue, PublicTicket, Queue, Ticket } from "@easyq/contracts"
-import type { BusinessRecord, QueueRecord, TicketRecord } from "./ports"
+import type { Business, Counter, PublicQueue, PublicTicket, Queue, Ticket } from "@easyq/contracts"
+import type { BusinessRecord, CounterRecord, QueueRecord, TicketRecord } from "./ports"
+import { canMoveBack } from "./rules/staff"
 import {
   averageServiceMinutes,
   estimateWaitMinutes,
@@ -42,8 +43,13 @@ export function toTicket(t: TicketRecord, queue: QueueRecord): Ticket {
     counterId: t.counterId,
     joinedAt: t.joinedAt.toISOString(),
     calledAt: iso(t.calledAt),
+    checkedInAt: iso(t.checkedInAt),
     servedAt: iso(t.servedAt),
   }
+}
+
+export function toCounter(c: CounterRecord): Counter {
+  return { id: c.id, businessId: c.businessId, name: c.name, queueIds: c.queueIds, isActive: c.isActive, isPaused: c.isPaused }
 }
 
 /** Everything the public views are computed from: one queue's state right now. */
@@ -54,6 +60,8 @@ export interface QueueSnapshot {
   waiting: TicketRecord[]
   /** All of today's tickets (any status). */
   today: TicketRecord[]
+  /** The business's counters, for counter names. */
+  counters: CounterRecord[]
   now: Date
 }
 
@@ -62,7 +70,7 @@ export function toPublicTicket(
   snap: QueueSnapshot,
   extra: { replacedByToken: string | null; feedbackGiven: boolean } = { replacedByToken: null, feedbackGiven: false },
 ): PublicTicket {
-  const { queue, business, waiting, today } = snap
+  const { queue, business, waiting, today, counters } = snap
   const { settings } = business
   const index = t.status === "waiting" ? waiting.findIndex((w) => w.id === t.id) : -1
   const position = index >= 0 ? index + 1 : null
@@ -93,6 +101,9 @@ export function toPublicTicket(
     servedAt: iso(t.servedAt),
     replacedByToken: extra.replacedByToken,
     feedbackGiven: extra.feedbackGiven,
+    counterName: t.counterId ? (counters.find((c) => c.id === t.counterId)?.name ?? null) : null,
+    canMoveBack: canMoveBack(t, position, waiting.length),
+    moveBackPlaces: settings.moveBackPlaces,
   }
 }
 

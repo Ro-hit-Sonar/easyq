@@ -29,5 +29,14 @@ describe("seedInMemoryDemo", () => {
     expect(await stage(DEMO_TICKET_TOKENS.checkedIn)).toBe("checked_in")
     expect(await stage(DEMO_TICKET_TOKENS.yourTurn)).toBe("your_turn")
     expect((await services.queues.getVenue("easyq-demo")).queues).toHaveLength(3)
+    expect((await services.tickets.getByToken(DEMO_TICKET_TOKENS.yourTurn)).counterName).toBe("Counter 3")
+  })
+
+  it("has three counters staff can pick", async () => {
+    const repos = createInMemoryRepositories()
+    const services = createServices(repos, { logger: silentLogger })
+    await seedInMemoryDemo(repos, services)
+    const actor = { userId: "x", businessId: DEMO_BUSINESS_ID, role: "staff" as const }
+    expect((await services.counters.list(actor)).map((c) => c.name)).toEqual(["Counter 1", "Counter 2", "Counter 3"])
   })
 })

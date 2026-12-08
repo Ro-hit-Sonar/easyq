@@ -1,218 +1,87 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
+import type { Counter, QueueWithTickets, Ticket } from "@easyq/contracts"
+import { AlertCircle, ArrowRight, Check, Copy, Loader2, Plus, RefreshCw, Trash2, UserX, X } from "lucide-react"
 import { AppHeader } from "@/components/app-header"
+import { QueueSwitch } from "@/components/counter/queue-switch"
+import { QRCodeDisplay } from "@/components/qr-code-display"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { InfoBanner } from "@/components/ui/queue-progress"
 import { StatCard } from "@/components/ui/stat-card"
 import { StatusPill } from "@/components/ui/status-pill"
-import { InfoBanner } from "@/components/ui/queue-progress"
+import { useStaffLive } from "@/hooks/use-staff-live"
 import { useToast } from "@/hooks/use-toast"
-import {
-  AlertCircle,
-  Check,
-  Copy,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Trash2,
-  X,
-} from "lucide-react"
-import { QRCodeDisplay } from "@/components/qr-code-display"
-import { cn } from "@/lib/utils"
 import { api, errorMessage } from "@/lib/api-client"
-import type { QueueWithTickets, Ticket } from "@easyq/contracts"
+import { minutesSince } from "@/lib/staff-format"
+import { cn } from "@/lib/utils"
 
-type Queue = QueueWithTickets
-type Customer = Ticket
-
-const minutesWaiting = (joinedAt: string) =>
-  Math.max(0, Math.round((Date.now() - new Date(joinedAt).getTime()) / 60000))
+const waitingOf = (q: QueueWithTickets) => q.tickets.filter((t) => t.status === "waiting")
+const calledOf = (q: QueueWithTickets) => q.tickets.filter((t) => t.status === "called" || t.status === "serving")
+const servedOf = (q: QueueWithTickets) => q.tickets.filter((t) => t.status === "served")
+const counterNames = (counters: Counter[], queueId: string) =>
+  counters
+    .filter((c) => c.queueIds.includes(queueId))
+    .map((c) => c.name.replace(/^Counter\s+/i, ""))
+    .join(", ") || "—"
 
 export default function DashboardPage() {
+  const { queues, counters, connection, refresh } = useStaffLive()
   const [queueName, setQueueName] = useState("")
-  const [activeQueues, setActiveQueues] = useState<Queue[]>([])
-  const [isCreating, setIsCreating] = useState(false)
-  const [isLoading, setIsLoading] = useState(true)
-  const [isRefreshing, setIsRefreshing] = useState(false)
-  const [apiError, setApiError] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
+  const [isCreating, setIsCreating] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [busy, setBusy] = useState<string | null>(null)
   const [selectedQueueId, setSelectedQueueId] = useState<string | null>(null)
   const { toast } = useToast()
 
-  // Fetch all queues from API
-  const fetchAllQueues = async (showLoading = false) => {
+  /** Runs a staff action, refreshes, and toasts on failure. `key` disables the button while it runs. */
+  const act = async (key: string, fn: () => Promise<unknown>, failTitle: string, done?: string) => {
+    if (busy) return
+    setBusy(key)
     try {
-      if (showLoading) setIsLoading(true)
-      setIsRefreshing(true)
-      setApiError(null)
-
-      const { queues } = await api.queues.list()
-      setActiveQueues(queues)
+      await fn()
+      await refresh()
+      if (done) toast({ title: done })
     } catch (error) {
-      const message = errorMessage(error, "Unknown error occurred")
-      setApiError(message)
-
-      toast({
-        title: "Error loading queues",
-        description: `Unable to load queue data: ${message}`,
-        variant: "destructive",
-      })
-
-      setActiveQueues([])
+      toast({ title: failTitle, description: errorMessage(error), variant: "destructive" })
+      await refresh()
     } finally {
-      setIsLoading(false)
-      setIsRefreshing(false)
+      setBusy(null)
     }
   }
 
-  // Load queues on component mount
-  useEffect(() => {
-    fetchAllQueues(true)
-  }, [])
+  const reload = async () => {
+    setIsRefreshing(true)
+    await refresh()
+    setIsRefreshing(false)
+  }
 
-  // Auto-refresh queues every 10 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      fetchAllQueues(false)
-    }, 10000)
-
-    return () => clearInterval(interval)
-  }, [])
-
-  // Create new queue
   const createQueue = async () => {
-    if (!queueName.trim()) {
-      toast({
-        title: "Queue name required",
-        description: "Please enter a name for your queue.",
-        variant: "destructive",
-      })
-      return
-    }
-
+    if (!queueName.trim()) return
     setIsCreating(true)
-
     try {
       const { queue } = await api.queues.create({ name: queueName.trim() })
-
-      // Refresh all queues to get the latest data
-      await fetchAllQueues(false)
-
+      await refresh()
       setQueueName("")
       setShowCreate(false)
       setSelectedQueueId(queue.id)
-
-      toast({
-        title: "Queue created successfully!",
-        description: `Queue "${queue.name}" created successfully`,
-      })
+      toast({ title: "Queue created", description: `“${queue.name}” is open. Share its QR code to start.` })
     } catch (error) {
-      toast({
-        title: "Failed to create queue",
-        description: errorMessage(error),
-        variant: "destructive",
-      })
+      toast({ title: "Couldn’t create the queue", description: errorMessage(error), variant: "destructive" })
     } finally {
       setIsCreating(false)
     }
   }
 
-  // Remove customer from queue
-  const removeCustomer = async (ticketId: string) => {
-    try {
-      await api.tickets.remove(ticketId)
-      await fetchAllQueues(false)
-
-      toast({
-        title: "Customer removed",
-        description: "Customer removed from queue",
-      })
-    } catch (error) {
-      toast({
-        title: "Failed to remove customer",
-        description: errorMessage(error),
-        variant: "destructive",
-      })
-    }
-  }
-
-  // Mark customer as served
-  const markAsServed = async (ticketId: string) => {
-    try {
-      await api.tickets.markServed(ticketId)
-      await fetchAllQueues(false)
-
-      toast({
-        title: "Customer served",
-        description: "Customer marked as served",
-      })
-    } catch (error) {
-      toast({
-        title: "Failed to serve customer",
-        description: errorMessage(error),
-        variant: "destructive",
-      })
-    }
-  }
-
-  // Delete entire queue
-  const deleteQueue = async (queueId: string) => {
-    try {
-      await api.queues.remove(queueId)
-      await fetchAllQueues(false)
-      setSelectedQueueId((current) => (current === queueId ? null : current))
-
-      toast({
-        title: "Queue deleted",
-        description: "Queue deleted successfully",
-        variant: "destructive",
-      })
-    } catch (error) {
-      toast({
-        title: "Failed to delete queue",
-        description: errorMessage(error),
-        variant: "destructive",
-      })
-    }
-  }
-
-  // Copy queue link
   const copyQueueLink = (slug: string) => {
-    const link = `${window.location.origin}/queue/${slug}`
-    navigator.clipboard.writeText(link)
-
-    toast({
-      title: "Link copied!",
-      description: "Queue link has been copied to clipboard.",
-    })
+    void navigator.clipboard.writeText(`${window.location.origin}/queue/${slug}`)
+    toast({ title: "Link copied", description: "The join link is on your clipboard." })
   }
 
-  const getWaitingCustomers = (customers: Customer[]) => customers.filter((c) => c.status === "waiting")
-
-  const getServedCustomers = (customers: Customer[]) => customers.filter((c) => c.status === "served")
-
-  const averageWait = (customers: Customer[]) => {
-    const waiting = getWaitingCustomers(customers)
-    if (waiting.length === 0) return "—"
-    const total = waiting.reduce((sum, c) => sum + minutesWaiting(c.joinedAt), 0)
-    return `${Math.round(total / waiting.length)} min`
-  }
-
-  const selectedQueue =
-    activeQueues.find((q) => q.id === selectedQueueId) ?? activeQueues[0] ?? null
-
-  const totalWaiting = activeQueues.reduce(
-    (total, queue) => total + getWaitingCustomers(queue.tickets).length,
-    0
-  )
-  const totalServed = activeQueues.reduce(
-    (total, queue) => total + getServedCustomers(queue.tickets).length,
-    0
-  )
-
-  if (isLoading) {
+  if (connection === "loading") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface">
         <div className="flex flex-col items-center rounded-card bg-white px-10 py-12">
@@ -223,17 +92,18 @@ export default function DashboardPage() {
     )
   }
 
+  const selectedQueue = queues.find((q) => q.id === selectedQueueId) ?? queues[0] ?? null
+  const totalWaiting = queues.reduce((n, q) => n + waitingOf(q).length, 0)
+  const totalServed = queues.reduce((n, q) => n + servedOf(q).length, 0)
+  const openCount = queues.filter((q) => q.isOpen).length
+  const counterName = (t: Ticket) => counters.find((c) => c.id === t.counterId)?.name ?? "No counter"
+
   return (
     <div className="min-h-screen bg-surface text-ink">
       <AppHeader
         active="Queues"
         action={
-          <Button
-            variant="secondaryPill"
-            size="sm36"
-            onClick={() => fetchAllQueues(false)}
-            disabled={isRefreshing}
-          >
+          <Button variant="secondaryPill" size="sm36" onClick={() => void reload()} disabled={isRefreshing}>
             <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
             <span className="hidden sm:inline">Refresh</span>
           </Button>
@@ -242,32 +112,21 @@ export default function DashboardPage() {
 
       <main className="mx-auto max-w-[1600px] px-4 pb-20 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-4 py-8">
-          <h1 className="text-[2rem] font-medium tracking-tight sm:text-h1">
-            Queues
-          </h1>
-          <Button
-            variant="primary"
-            size="md44"
-            onClick={() => setShowCreate((open) => !open)}
-          >
+          <h1 className="text-[2rem] font-medium tracking-tight sm:text-h1">Queues</h1>
+          <Button variant="primary" size="md44" onClick={() => setShowCreate((open) => !open)}>
             {showCreate ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
             {showCreate ? "Cancel" : "New queue"}
           </Button>
         </div>
 
-        {apiError && (
+        {connection === "offline" && (
           <div className="mb-6 flex items-start gap-3 rounded-card bg-error p-5">
             <AlertCircle className="mt-0.5 h-5 w-5 text-ink" />
             <div>
-              <p className="text-label">API connection issue</p>
-              <p className="mt-1 text-caption text-slate">{apiError}</p>
-              <Button
-                variant="tertiary"
-                size="sm36"
-                onClick={() => fetchAllQueues(true)}
-                className="mt-3"
-              >
-                Retry connection
+              <p className="text-label">Can’t reach easyQ</p>
+              <p className="mt-1 text-caption text-slate">Showing the last data we had. We keep retrying every few seconds.</p>
+              <Button variant="tertiary" size="sm36" onClick={() => void reload()} className="mt-3">
+                Retry now
               </Button>
             </div>
           </div>
@@ -285,118 +144,117 @@ export default function DashboardPage() {
                 value={queueName}
                 onChange={(e) => setQueueName(e.target.value)}
                 className="h-11 flex-1 rounded-field border-mist bg-white"
-                onKeyDown={(e) => e.key === "Enter" && createQueue()}
+                onKeyDown={(e) => e.key === "Enter" && void createQueue()}
               />
-              <Button
-                variant="primary"
-                size="md44"
-                onClick={createQueue}
-                disabled={isCreating || !queueName.trim()}
-              >
-                {isCreating ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Plus className="h-4 w-4" />
-                )}
+              <Button variant="primary" size="md44" onClick={() => void createQueue()} disabled={isCreating || !queueName.trim()}>
+                {isCreating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 Create queue
               </Button>
             </div>
-            <p className="mt-2 text-caption text-slate">
-              Customers join by scanning the queue&apos;s QR code — no sign-up
-              needed.
-            </p>
+            <p className="mt-2 text-caption text-slate">Customers join by scanning the queue&apos;s QR code — no sign-up needed.</p>
           </div>
         )}
 
         <div className="grid gap-4 sm:grid-cols-3">
           <StatCard label="Waiting now" value={totalWaiting} />
-          <StatCard label="Open queues" value={activeQueues.length} />
+          <StatCard label="Open queues" value={`${openCount} of ${queues.length}`} />
           <StatCard label="Served today" value={totalServed} />
         </div>
 
-        {/* ------------------------------------------------- Queues table */}
-        <div className="mt-6 overflow-hidden rounded-card bg-white">
-          {activeQueues.length === 0 ? (
+        {/* ------------------------------------------------- Queues table (AdminQueues frame) */}
+        <div className="mt-6 overflow-hidden rounded-panel bg-white">
+          {queues.length === 0 ? (
             <div className="px-6 py-16 text-center">
               <p className="text-h3">No queues yet</p>
-              <p className="mt-2 text-body text-slate">
-                Create your first queue and share its QR code.
-              </p>
+              <p className="mt-2 text-body text-slate">Create your first queue and share its QR code.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left">
+              <table className="w-full min-w-[820px] text-left">
                 <thead>
                   <tr className="border-b border-mist text-caption text-slate">
                     <th className="px-6 py-4 font-normal">Service</th>
                     <th className="px-6 py-4 font-normal">Waiting</th>
                     <th className="px-6 py-4 font-normal">Avg wait</th>
                     <th className="px-6 py-4 font-normal">Served today</th>
+                    <th className="px-6 py-4 font-normal">Counters</th>
                     <th className="px-6 py-4 font-normal">Status</th>
                     <th className="px-6 py-4 font-normal" />
                   </tr>
                 </thead>
                 <tbody>
-                  {activeQueues.map((queue) => {
-                    const waiting = getWaitingCustomers(queue.tickets)
-                    const isSelected = selectedQueue?.id === queue.id
-                    return (
-                      <tr
-                        key={queue.id}
-                        onClick={() => setSelectedQueueId(queue.id)}
-                        className={cn(
-                          "cursor-pointer border-b border-mist text-body last:border-b-0",
-                          isSelected ? "bg-surface" : "hover:bg-surface/60"
-                        )}
-                      >
-                        <td className="px-6 py-4">
-                          <span className="flex items-center gap-3">
-                            <span className="flex h-8 w-8 items-center justify-center rounded-chip bg-ink text-label text-white">
-                              {queue.name.charAt(0).toUpperCase()}
-                            </span>
-                            {queue.name}
+                  {queues.map((queue) => (
+                    <tr
+                      key={queue.id}
+                      onClick={() => setSelectedQueueId(queue.id)}
+                      className={cn(
+                        "cursor-pointer border-b border-mist text-body last:border-b-0",
+                        selectedQueue?.id === queue.id ? "bg-surface" : "hover:bg-surface/60",
+                      )}
+                    >
+                      <td className="px-6 py-4">
+                        <span className="flex items-center gap-3 font-semibold">
+                          <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-graphite text-label text-lime">
+                            {queue.prefix}
                           </span>
-                        </td>
-                        <td className="px-6 py-4">{waiting.length}</td>
-                        <td className="px-6 py-4">{averageWait(queue.tickets)}</td>
-                        <td className="px-6 py-4">
-                          {getServedCustomers(queue.tickets).length}
-                        </td>
-                        <td className="px-6 py-4">
-                          <StatusPill
-                            status={queue.isOpen ? "called" : "transferred"}
-                            label={queue.isOpen ? "Open" : "Closed"}
-                          />
-                        </td>
-                        <td className="px-6 py-4">
-                          <span className="flex items-center justify-end gap-1">
-                            <button
-                              type="button"
-                              aria-label="Copy join link"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                copyQueueLink(queue.slug)
-                              }}
-                              className="flex h-8 w-8 items-center justify-center rounded-full text-slate hover:bg-mist hover:text-ink"
-                            >
-                              <Copy className="h-4 w-4" />
-                            </button>
-                            <button
-                              type="button"
-                              aria-label="Delete queue"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                deleteQueue(queue.id)
-                              }}
-                              className="flex h-8 w-8 items-center justify-center rounded-full text-slate hover:bg-error hover:text-ink"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </span>
-                        </td>
-                      </tr>
-                    )
-                  })}
+                          {queue.name}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">{waitingOf(queue).length}</td>
+                      <td className="px-6 py-4">{queue.averageWaitMinutes === null ? "—" : `${queue.averageWaitMinutes} min`}</td>
+                      <td className="px-6 py-4">{servedOf(queue).length}</td>
+                      <td className="px-6 py-4">{counterNames(counters, queue.id)}</td>
+                      <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
+                        <QueueSwitch
+                          open={queue.isOpen}
+                          disabled={busy !== null}
+                          label={queue.name}
+                          onChange={(isOpen) =>
+                            void act(
+                              `open-${queue.id}`,
+                              () => api.queues.update(queue.id, { isOpen }),
+                              "Couldn’t change the queue",
+                              isOpen ? `${queue.name} is open` : `${queue.name} is closed to new customers`,
+                            )
+                          }
+                        />
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            aria-label="Copy join link"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              copyQueueLink(queue.slug)
+                            }}
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-slate hover:bg-mist hover:text-ink"
+                          >
+                            <Copy className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Delete queue"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              void act(
+                                `delete-${queue.id}`,
+                                async () => {
+                                  await api.queues.remove(queue.id)
+                                  setSelectedQueueId((current) => (current === queue.id ? null : current))
+                                },
+                                "Couldn’t delete the queue",
+                                "Queue deleted",
+                              )
+                            }}
+                            className="flex h-8 w-8 items-center justify-center rounded-full text-slate hover:bg-error hover:text-ink"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -406,84 +264,108 @@ export default function DashboardPage() {
         {/* ---------------------------------------------- Selected queue */}
         {selectedQueue && (
           <div className="mt-10">
-            <h2 className="text-h3">{selectedQueue.name}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-h3">{selectedQueue.name}</h2>
+              <Button
+                variant="primary"
+                size="md44"
+                disabled={busy !== null || waitingOf(selectedQueue).length === 0}
+                onClick={() =>
+                  void act(
+                    "call-next",
+                    async () => {
+                      const { ticket } = await api.queues.callNext(selectedQueue.id)
+                      if (ticket) toast({ title: `Called ${ticket.displayNumber}`, description: ticket.name })
+                    },
+                    "Couldn’t call the next person",
+                  )
+                }
+              >
+                {busy === "call-next" ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                {waitingOf(selectedQueue)[0] ? `Call next · ${waitingOf(selectedQueue)[0]!.displayNumber}` : "Nobody waiting"}
+              </Button>
+            </div>
+
             <div className="mt-4 grid gap-5 lg:grid-cols-[1fr_320px]">
               <div className="rounded-card bg-white p-6">
-                <div className="flex items-center justify-between">
-                  <p className="text-label">Up next</p>
-                  <p className="text-caption text-slate">
-                    {getWaitingCustomers(selectedQueue.tickets).length} waiting
-                  </p>
-                </div>
-
-                {getWaitingCustomers(selectedQueue.tickets).length === 0 ? (
-                  <p className="py-10 text-center text-body text-slate">
-                    Nobody is waiting right now.
-                  </p>
-                ) : (
-                  <ul className="mt-4 divide-y divide-mist">
-                    {getWaitingCustomers(selectedQueue.tickets).map(
-                      (customer, index) => (
-                        <li
-                          key={customer.id}
-                          className={cn(
-                            "flex items-center gap-4 rounded-field px-3 py-3",
-                            index === 0 && "bg-success/40"
-                          )}
-                        >
-                          <span className="w-14 text-label">
-                            {customer.displayNumber}
-                          </span>
-                          <span className="flex-1">
-                            <span className="block text-body">{customer.name}</span>
-                            <span className="block text-caption text-slate">
-                              Waiting {minutesWaiting(customer.joinedAt)} min
+                {calledOf(selectedQueue).length > 0 && (
+                  <div className="mb-8">
+                    <p className="text-label">Now serving</p>
+                    <ul className="mt-3 flex flex-col gap-2">
+                      {calledOf(selectedQueue).map((t) => (
+                        <li key={t.id} className="flex flex-wrap items-center gap-4 rounded-field bg-graphite px-4 py-3 text-white">
+                          <span className="w-16 text-h3 text-lime">{t.displayNumber}</span>
+                          <span className="min-w-[140px] flex-1">
+                            <span className="block text-body">{t.name}</span>
+                            <span className="block text-caption text-[#B9BDC7]">
+                              {counterName(t)} · {t.checkedInAt ? "checked in" : `called ${minutesSince(t.calledAt)} min ago`}
                             </span>
                           </span>
                           <Button
                             variant="primary"
                             size="sm36"
-                            onClick={() => markAsServed(customer.id)}
+                            disabled={busy !== null}
+                            onClick={() => void act(`served-${t.id}`, () => api.tickets.markServed(t.id), "Couldn’t mark as served")}
                           >
                             <Check className="h-4 w-4" />
-                            Serve
+                            Done
                           </Button>
                           <button
                             type="button"
-                            aria-label={`Remove ${customer.name}`}
-                            onClick={() =>
-                              removeCustomer(customer.id)
-                            }
-                            className="flex h-8 w-8 items-center justify-center rounded-full text-slate hover:bg-error hover:text-ink"
+                            disabled={busy !== null}
+                            onClick={() => void act(`noshow-${t.id}`, () => api.tickets.markNoShow(t.id), "Couldn’t mark as no-show")}
+                            className="flex h-9 items-center gap-1.5 rounded-full bg-error px-4 text-label text-[#8A2418] disabled:opacity-50"
                           >
-                            <X className="h-4 w-4" />
+                            <UserX className="h-4 w-4" />
+                            No-show
                           </button>
                         </li>
-                      )
-                    )}
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between">
+                  <p className="text-label">Up next</p>
+                  <p className="text-caption text-slate">{waitingOf(selectedQueue).length} waiting</p>
+                </div>
+
+                {waitingOf(selectedQueue).length === 0 ? (
+                  <p className="py-10 text-center text-body text-slate">Nobody is waiting right now.</p>
+                ) : (
+                  <ul className="mt-4 divide-y divide-mist">
+                    {waitingOf(selectedQueue).map((t, index) => (
+                      <li key={t.id} className={cn("flex items-center gap-4 rounded-field px-3 py-3", index === 0 && "bg-success/40")}>
+                        <span className="w-14 text-label">{t.displayNumber}</span>
+                        <span className="flex-1">
+                          <span className="block text-body">{t.name}</span>
+                          <span className="block text-caption text-slate">Waiting {minutesSince(t.joinedAt)} min</span>
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${t.name}`}
+                          disabled={busy !== null}
+                          onClick={() => void act(`remove-${t.id}`, () => api.tickets.remove(t.id), "Couldn’t remove", "Removed from the queue")}
+                          className="flex h-8 w-8 items-center justify-center rounded-full text-slate hover:bg-error hover:text-ink"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </li>
+                    ))}
                   </ul>
                 )}
 
-                {getServedCustomers(selectedQueue.tickets).length > 0 && (
+                {servedOf(selectedQueue).length > 0 && (
                   <>
                     <p className="mt-8 text-label">Served</p>
                     <ul className="mt-2 divide-y divide-mist">
-                      {getServedCustomers(selectedQueue.tickets).map(
-                        (customer) => (
-                          <li
-                            key={customer.id}
-                            className="flex items-center gap-4 px-3 py-3"
-                          >
-                            <span className="w-14 text-label text-slate">
-                              {customer.displayNumber}
-                            </span>
-                            <span className="flex-1 text-body text-slate">
-                              {customer.name}
-                            </span>
-                            <StatusPill status="served" />
-                          </li>
-                        )
-                      )}
+                      {servedOf(selectedQueue).map((t) => (
+                        <li key={t.id} className="flex items-center gap-4 px-3 py-3">
+                          <span className="w-14 text-label text-slate">{t.displayNumber}</span>
+                          <span className="flex-1 text-body text-slate">{t.name}</span>
+                          <StatusPill status="served" />
+                        </li>
+                      ))}
                     </ul>
                   </>
                 )}
@@ -492,10 +374,7 @@ export default function DashboardPage() {
               <div className="space-y-4">
                 <QRCodeDisplay slug={selectedQueue.slug} />
                 {selectedQueue.slug.startsWith("demo-") && (
-                  <InfoBanner>
-                    This is a demo queue. Queues live in server memory, so they
-                    reset when the server restarts.
-                  </InfoBanner>
+                  <InfoBanner>This is a demo queue. Queues live in server memory, so they reset when the server restarts.</InfoBanner>
                 )}
               </div>
             </div>

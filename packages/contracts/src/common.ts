@@ -45,6 +45,8 @@ export const Settings = z.object({
   maxQueueSize: z.number().int().min(1).max(1000).nullable(),
   openingHours: z.array(OpeningHours),
   welcomeMessage: z.string().max(280),
+  /** How many places a customer on the almost screen may step back, once. */
+  moveBackPlaces: z.number().int().min(1).max(10),
 })
 export type Settings = z.infer<typeof Settings>
 
@@ -71,6 +73,8 @@ export const Ticket = z.object({
   counterId: Id.nullable(),
   joinedAt: IsoDateTime,
   calledAt: IsoDateTime.nullable(),
+  /** When the customer tapped "I'm here" after being called. */
+  checkedInAt: IsoDateTime.nullable(),
   servedAt: IsoDateTime.nullable(),
 })
 export type Ticket = z.infer<typeof Ticket>
@@ -78,6 +82,8 @@ export type Ticket = z.infer<typeof Ticket>
 /** A queue with today's tickets, waiting ones first in queue order. */
 export const QueueWithTickets = Queue.extend({
   tickets: z.array(Ticket),
+  /** Average minutes from joining to being called today; null before the first call. */
+  averageWaitMinutes: z.number().int().nonnegative().nullable(),
 })
 export type QueueWithTickets = z.infer<typeof QueueWithTickets>
 
@@ -158,6 +164,12 @@ export const PublicTicket = z.object({
   /** Set once a missed ticket has been rejoined: the new ticket's token. */
   replacedByToken: z.string().nullable(),
   feedbackGiven: z.boolean(),
+  /** The counter the customer was called to; null until called or if none was named. */
+  counterName: z.string().nullable(),
+  /** Whether "move back" is offered: waiting, not moved before, and someone is behind. */
+  canMoveBack: z.boolean(),
+  /** How many places a move back steps. */
+  moveBackPlaces: z.number().int().positive(),
 })
 export type PublicTicket = z.infer<typeof PublicTicket>
 
@@ -167,6 +179,8 @@ export const Counter = z.object({
   name: z.string(),
   queueIds: z.array(Id),
   isActive: z.boolean(),
+  /** A paused counter takes no new calls. */
+  isPaused: z.boolean(),
 })
 export type Counter = z.infer<typeof Counter>
 

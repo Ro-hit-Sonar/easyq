@@ -82,6 +82,7 @@ export const api = {
     leave: (token: string) => call(E.leaveQueue, { params: { token } }),
     checkIn: (token: string) => call(E.checkIn, { params: { token } }),
     rejoin: (token: string) => call(E.rejoin, { params: { token } }),
+    moveBack: (token: string) => call(E.moveBack, { params: { token } }),
     subscribePush: (token: string, body: Body<typeof E.subscribePush>) => call(E.subscribePush, { params: { token }, body }),
     sendFeedback: (token: string, body: Body<typeof E.sendFeedback>) => call(E.sendFeedback, { params: { token }, body }),
   },
