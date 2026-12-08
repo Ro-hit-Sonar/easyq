@@ -1,0 +1,74 @@
+# easyQ: rules for every Claude Code session
+
+Read this file and `PROGRESS.md` before writing code. The build plan (`easyQ build plan.pdf`) is the source of truth for scope; each session delivers exactly its row of the plan.
+
+## The six ground rules
+
+1. **Free tiers only:** Vercel Hobby, Supabase free, GitHub Actions, Web Push. No WhatsApp or SMS.
+2. **Business logic never lives in Next.js files.** Route handlers only read the request, call a service from `packages/core` and return the result. That is what lets NestJS reuse the same logic.
+3. **The frontend only talks to the backend through one API client** built from the shared contract, with its address in `NEXT_PUBLIC_API_URL`. It never queries the database for business data.
+4. **One contract for both backends:** request and response shapes live in `packages/contracts` (zod) and every route is versioned under `/api/v1`.
+5. **Database access only through repositories** (Prisma) in `packages/db`. Services depend on repository interfaces, not on Prisma or Supabase directly.
+6. **Scheduled jobs live in the database** (Supabase pg_cron), so they keep working whichever backend runs.
+
+Never put logic in route handlers. A rule a screen needs goes into `packages/core` with a unit test, never inside a component or handler.
+
+## Layout
+
+```
+apps/web/              Next.js 16 app: pages, components, thin /api/v1 route handlers
+  app/api/v1/…         one file per endpoint, each `route(endpoints.x, ({ services, input }) => …)`
+  lib/api-client.ts    the ONLY place the frontend calls fetch; one typed function per endpoint
+  lib/env.ts           browser-safe env (NEXT_PUBLIC_API_URL)
+  lib/server/          server-only: env, services container (createServices), http `route()` helper, rate limit
+  tests/               handler tests (call the real route files)
+apps/api/              NestJS, added after session 9
+packages/contracts/    zod schemas, error shape, `endpoints` list (method, path, access, params/query/body/response)
+packages/core/         services (QueueService, TicketService, SystemService…), repository interfaces (ports.ts),
+                       AppError, Actor, logger, in-memory repositories (also the test fakes)
+packages/db/           repository implementations + seeds (in-memory demo seed now; Prisma in session 5)
+claude-design/easyQ Landing Page-project/*.dc.html   the design frames (serve the folder over HTTP to view)
+```
+
+Rules that follow from the layout:
+- `packages/core` imports nothing from Next, React, Prisma or Supabase.
+- Services return contract shapes (via `mappers.ts`) and throw `AppError(code, message)`. The `route()` helper turns errors into `{ error: { code, message } }` with the status from `errorStatus`.
+- Owner/staff service methods take an `Actor` first. Until session 6 `getActor()` returns the demo owner.
+- Position is computed (`listWaiting` order), never stored. Ticket numbers are per queue per service day in the business time zone. Display numbers look like `A-07`.
+- A new endpoint means: a schema and an `endpoints` entry in contracts, a service method with tests in core, a ≤15-line handler, and an `api.*` function.
+- Endpoints in the contract without a handler return 501 through `app/api/v1/[...rest]`.
+- `AGENTS.md` in `apps/web`: this Next.js version differs from older ones. Read `apps/web/node_modules/next/dist/docs/` before using a Next API.
+
+## Design tokens (apps/web/tailwind.config.ts)
+
+- Font: Urbanist (`--font-urbanist`).
+- Type scale: `text-display` 5rem/500, `h1` 3rem/400, `h2` 2rem/500, `h3` 1.375rem/600, `body-lg` 1.125rem, `body` 1rem, `label` 0.875rem/600, `caption` 0.8125rem.
+- Colours:
+  - ink `#0B0D12`, graphite `#1E2026`, slate `#4A4F5A`, mist `#E4E4E4`, surface `#F2F2F2`
+  - lime `#CDF83C` (brand accent, "your turn"), indigo `#3D4BC4` / indigo-100 `#DADDF7`
+  - success `#E6F7B8`, warning `#FFF1C7` ("almost"), error `#FBE1DE`
+- Radius: chip 8px, field 14px, card 22px, panel 28px, bento 32px, hero 40px.
+- Shared UI lives in `apps/web/components/ui` (StatusPill, TicketCard, QueueProgress, InfoBanner, StatCard, Button variants `primary`, `secondaryPill`, `tertiary`).
+- Build every screen from its design frame (Ticket, YourTurn, Missed, Counter*, Onboarding*, Admin*, Display, Pricing…) in `claude-design/easyQ Landing Page-project/`.
+
+## Commands (run from the repo root)
+
+```
+pnpm install
+pnpm dev          # Next.js on http://localhost:3000
+pnpm test         # vitest in every package
+pnpm typecheck
+pnpm build
+```
+
+Env: copy `apps/web/.env.example` to `apps/web/.env.local`. Nothing is required yet.
+
+## Session workflow
+
+Opening prompt for each new session:
+> Read CLAUDE.md and PROGRESS.md first. This is session [N]: [goal from the session plan]. Follow the ground rules in CLAUDE.md, especially: no business logic in Next.js route handlers, all data through packages/core services and the API client. Before writing code, list the files you will change. When done, run the tests, commit, and add a session entry to PROGRESS.md.
+
+Closing checklist:
+- [ ] Tests pass and the app runs
+- [ ] Work committed with a clear message
+- [ ] `PROGRESS.md` updated with the next session's goal

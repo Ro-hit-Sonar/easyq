@@ -1,0 +1,127 @@
+import {
+  buildPath,
+  type Endpoint,
+  type EndpointInput,
+  type EndpointResponse,
+  endpoints as E,
+  type ErrorCode,
+  ErrorResponse,
+  type PartSchema,
+} from "@easyq/contracts"
+import type { z } from "zod"
+import { publicEnv } from "./env"
+
+/**
+ * The only way the frontend talks to the backend. Every function maps to one
+ * v1 endpoint in @easyq/contracts; responses are validated against the contract.
+ * Base URL comes from NEXT_PUBLIC_API_URL (default: this app's /api).
+ */
+
+export class ApiError extends Error {
+  readonly code: ErrorCode
+  readonly status: number
+  constructor(code: ErrorCode, message: string, status: number) {
+    super(message)
+    this.name = "ApiError"
+    this.code = code
+    this.status = status
+  }
+}
+
+export const isApiError = (e: unknown): e is ApiError => e instanceof ApiError
+
+/** Turns any thrown value into a message fit for a toast. */
+export const errorMessage = (e: unknown, fallback = "Please try again.") =>
+  e instanceof Error && e.message ? e.message : fallback
+
+async function call<T extends Endpoint>(endpoint: T, input: EndpointInput<T>): Promise<EndpointResponse<T>> {
+  const { params, query, body } = input as { params?: Record<string, string>; query?: Record<string, unknown>; body?: unknown }
+  const search = query
+    ? new URLSearchParams(
+        Object.entries(query)
+          .filter(([, v]) => v !== undefined && v !== null)
+          .map(([k, v]) => [k, String(v)]),
+      ).toString()
+    : ""
+  const url = `${publicEnv.NEXT_PUBLIC_API_URL}${buildPath(endpoint.path, params)}${search ? `?${search}` : ""}`
+
+  let response: Response
+  try {
+    response = await fetch(url, {
+      method: endpoint.method,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    })
+  } catch {
+    throw new ApiError("INTERNAL", "Could not reach easyQ. Check your connection.", 0)
+  }
+
+  const json: unknown = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    const parsed = ErrorResponse.safeParse(json)
+    if (parsed.success) throw new ApiError(parsed.data.error.code, parsed.data.error.message, response.status)
+    throw new ApiError("INTERNAL", `Request failed (${response.status})`, response.status)
+  }
+
+  const parsed = endpoint.response.safeParse(json)
+  if (!parsed.success) throw new ApiError("INTERNAL", "Unexpected response from easyQ", response.status)
+  return parsed.data
+}
+
+type Body<T extends Endpoint> = z.input<PartSchema<T, "body">>
+type Query<T extends Endpoint> = z.input<PartSchema<T, "query">>
+
+export const api = {
+  public: {
+    getQueue: (slug: string) => call(E.getPublicQueue, { params: { slug } }),
+    joinQueue: (queueId: string, body: Body<typeof E.joinQueue>) => call(E.joinQueue, { params: { id: queueId }, body }),
+    getTicket: (token: string) => call(E.getTicket, { params: { token } }),
+    leave: (token: string) => call(E.leaveQueue, { params: { token } }),
+    checkIn: (token: string) => call(E.checkIn, { params: { token } }),
+    rejoin: (token: string) => call(E.rejoin, { params: { token } }),
+    subscribePush: (token: string, body: Body<typeof E.subscribePush>) => call(E.subscribePush, { params: { token }, body }),
+    sendFeedback: (token: string, body: Body<typeof E.sendFeedback>) => call(E.sendFeedback, { params: { token }, body }),
+  },
+  queues: {
+    list: () => call(E.listQueues, {}),
+    create: (body: Body<typeof E.createQueue>) => call(E.createQueue, { body }),
+    update: (id: string, body: Body<typeof E.updateQueue>) => call(E.updateQueue, { params: { id }, body }),
+    remove: (id: string) => call(E.deleteQueue, { params: { id } }),
+    callNext: (id: string, body: Body<typeof E.callNext> = {}) => call(E.callNext, { params: { id }, body }),
+  },
+  tickets: {
+    markServed: (id: string) => call(E.markServed, { params: { id } }),
+    markNoShow: (id: string) => call(E.markNoShow, { params: { id } }),
+    callAgain: (id: string) => call(E.callAgain, { params: { id } }),
+    transfer: (id: string, body: Body<typeof E.transferTicket>) => call(E.transferTicket, { params: { id }, body }),
+    remove: (id: string) => call(E.removeTicket, { params: { id } }),
+  },
+  business: {
+    get: () => call(E.getBusiness, {}),
+    updateSettings: (body: Body<typeof E.updateSettings>) => call(E.updateSettings, { body }),
+    onboarding: (body: Body<typeof E.onboarding>) => call(E.onboarding, { body }),
+  },
+  counters: {
+    list: () => call(E.listCounters, {}),
+    create: (body: Body<typeof E.createCounter>) => call(E.createCounter, { body }),
+    update: (id: string, body: Body<typeof E.updateCounter>) => call(E.updateCounter, { params: { id }, body }),
+    remove: (id: string) => call(E.deleteCounter, { params: { id } }),
+  },
+  staff: {
+    list: () => call(E.listStaff, {}),
+    invite: (body: Body<typeof E.inviteStaff>) => call(E.inviteStaff, { body }),
+    update: (id: string, body: Body<typeof E.updateStaff>) => call(E.updateStaff, { params: { id }, body }),
+    remove: (id: string) => call(E.removeStaff, { params: { id } }),
+  },
+  insights: {
+    overview: (query: Query<typeof E.analyticsOverview> = {}) => call(E.analyticsOverview, { query }),
+    display: (businessId: string, key: string) => call(E.display, { params: { businessId }, query: { key } }),
+  },
+  system: {
+    health: () => call(E.health, {}),
+  },
+}
+
+export type Api = typeof api
