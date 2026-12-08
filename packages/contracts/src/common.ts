@@ -87,13 +87,45 @@ export const PublicQueue = z.object({
   slug: z.string(),
   name: z.string(),
   businessName: z.string(),
+  /** The venue page (service picker) this queue belongs to. */
+  venueSlug: z.string(),
   welcomeMessage: z.string(),
   isOpen: z.boolean(),
   isFull: z.boolean(),
   waitingCount: z.number().int().nonnegative(),
   nowServing: z.string().nullable(),
+  /** Minutes someone joining now can expect to wait. */
+  estimatedWaitMinutes: z.number().int().nonnegative(),
+  /** When a closed queue next opens, from the opening hours; null if unknown. */
+  opensAt: IsoDateTime.nullable(),
 })
 export type PublicQueue = z.infer<typeof PublicQueue>
+
+/** A venue (business) and the services people can queue for there. */
+export const PublicVenue = z.object({
+  slug: z.string(),
+  name: z.string(),
+  welcomeMessage: z.string(),
+  isOpen: z.boolean(),
+  waitingCount: z.number().int().nonnegative(),
+  queues: z.array(PublicQueue),
+})
+export type PublicVenue = z.infer<typeof PublicVenue>
+
+/**
+ * Which customer screen a ticket shows. Computed in core from the status,
+ * position and settings, so every client draws the same state.
+ */
+export const TicketStage = z.enum([
+  "waiting",
+  "almost",
+  "your_turn",
+  "checked_in",
+  "missed",
+  "served",
+  "left",
+])
+export type TicketStage = z.infer<typeof TicketStage>
 
 /** The ticket holder's own view. Position is computed, never stored. */
 export const PublicTicket = z.object({
@@ -101,15 +133,31 @@ export const PublicTicket = z.object({
   queueId: Id,
   queueSlug: z.string(),
   queueName: z.string(),
+  businessName: z.string(),
+  venueSlug: z.string(),
   displayNumber: z.string(),
   name: z.string(),
   status: TicketStatus,
+  stage: TicketStage,
   position: z.number().int().positive().nullable(),
   peopleAhead: z.number().int().nonnegative().nullable(),
   waitingCount: z.number().int().nonnegative(),
+  nowServing: z.string().nullable(),
+  /** Minutes until this ticket is called; null unless waiting. */
+  estimatedWaitMinutes: z.number().int().nonnegative().nullable(),
+  /** Minutes someone joining the back of the queue now would wait (the rejoin preview). */
+  rejoinWaitMinutes: z.number().int().nonnegative(),
+  /** The position at which the customer is told it is almost their turn. */
+  almostTurnPosition: z.number().int().positive(),
   joinedAt: IsoDateTime,
   calledAt: IsoDateTime.nullable(),
+  /** Deadline to check in after being called; null unless called. */
+  holdExpiresAt: IsoDateTime.nullable(),
+  checkedInAt: IsoDateTime.nullable(),
   servedAt: IsoDateTime.nullable(),
+  /** Set once a missed ticket has been rejoined: the new ticket's token. */
+  replacedByToken: z.string().nullable(),
+  feedbackGiven: z.boolean(),
 })
 export type PublicTicket = z.infer<typeof PublicTicket>
 

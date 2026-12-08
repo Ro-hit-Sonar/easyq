@@ -60,3 +60,73 @@ Branch: `session-01-foundations`
 - a `useTicketLive(token)` polling hook
 
 Implement the needed `check-in`, `rejoin` and `feedback` endpoints in core first, with tests.
+
+---
+
+## Session 2: customer pages (2026-12-08)
+
+Branch: `session-02-customer-pages`
+
+### Built
+- **Customer routes**, each built from its design frame:
+  - `/v/[slug]`: venue page with service picker (Flow 1, Scan)
+  - `/queue/[slug]`: join form (Flow 2), plus the queue-closed and queue-full screens (States). A browser that still holds an open ticket for the queue is sent straight to it.
+  - `/ticket/[token]`: one page that shows the screen for the ticket's stage: waiting (Flow 3), almost (Flow 4), your turn in full lime with the hold countdown (Flow 5), checked in (Flow 6), missed with rejoin (Flow 7), served with feedback (Flow 8), then thank-you, left/ended, not found and offline (States).
+- **`useTicketLive(token)`** (`apps/web/hooks/use-ticket-live.ts`): polls every 5 s while the tab is visible, re-fetches on focus and when back online, stops once the ticket is settled, and reports `loading | live | offline | not_found`. Session 7 replaces its insides only.
+- **New endpoints**, each with a handler of 7 lines or fewer and an `api.*` function:
+  - `GET /v1/public/venues/:slug`, a new contract entry the service picker needs
+  - `POST …/tickets/:token/check-in`
+  - `POST …/tickets/:token/rejoin`
+  - `POST …/tickets/:token/feedback`
+- **Contract:**
+  - `PublicTicket` gains `stage`, `businessName`, `venueSlug`, `nowServing`, `estimatedWaitMinutes`, `rejoinWaitMinutes`, `almostTurnPosition`, `holdExpiresAt`, `checkedInAt`, `replacedByToken` and `feedbackGiven`.
+  - `PublicQueue` gains `venueSlug`, `estimatedWaitMinutes` and `opensAt`.
+  - New: `PublicVenue`, `TicketStage` and `FEEDBACK_TAGS`.
+- **Core:**
+  - `rules/customer.ts`: `ticketStage`, `canRejoin`, `holdExpiresAt`, `averageServiceMinutes`, `estimateWaitMinutes`, `nextOpening` and `latestCalled` (moved here from QueueService).
+  - `TicketService.checkIn`, `rejoin` and `sendFeedback`. Join and rejoin share one `issue()` that checks closed, full and duplicate name.
+  - `QueueService.getVenue`.
+  - `services/snapshot.ts` loads a queue's waiting line and today's tickets once for every public view.
+  - Ports: tickets gain `checkedInAt` and `replacedById`; `BusinessRepository.findBySlug`; a new `FeedbackRepository`.
+- **Demo seed:** a third demo service, "Lab tests" (prefix C), holds tickets with fixed tokens in each after-the-call state. Open `/ticket/demo-your-turn`, `/ticket/demo-checked-in`, `/ticket/demo-missed` or `/ticket/demo-served`. The venue page is `/v/easyq-demo`.
+- **Tests:** 55 in total (previously 31).
+  - core: 41
+  - web handlers: 7
+  - contracts: 5
+  - db: 2
+
+### Decisions
+- **Stage is computed in core, not in pages.** Almost means waiting at or before `settings.almostTurnPosition` (default 2). Called counts as your turn until check-in.
+- **Check-in** sets `checkedInAt` and leaves the status at `called`. Staff still close the ticket. Checking in twice is harmless.
+- **Rejoin** issues a new ticket at the back of the queue under the same name and links the old ticket to it with `replacedById`. Opening the old link redirects to the new ticket. A ticket can be rejoined once, and only from `missed` or `no_show`; the closed and full rules still apply.
+- **Feedback:** one per served ticket, stored in its own repository so the session 4 analytics can read it.
+- **Wait estimate:** people ahead × the average call-to-served time of today's last 10 services, falling back to 5 min, and never under 1 min per person.
+- **"All done"** on the checked-in screen no longer forgets the ticket. It shows a note, and once staff mark the ticket served the same page turns into the feedback form.
+- **"Share"** shares the join link, never the ticket link, because the token is the customer's secret.
+- **Removed from the frames** because of the free-tier rule (no SMS or WhatsApp): the phone and WhatsApp fields, and the "we'll text you" copy, which now says the page updates live.
+- **Ticket tokens:** `localStorage` still maps each queue slug to its ticket token (same key as before), so rescanning a poster finds your ticket.
+
+### Known issues / notes
+- **Not reachable from the UI yet:**
+  - Nothing calls a ticket yet (call-next comes in session 3), so your turn, checked in, missed and served only show up through the demo tokens or the tests.
+  - Nothing moves a called ticket to `missed` when the hold runs out. That is session 7's cron job; until then the countdown stops at 0:00 with a "check in now" note.
+- **Not built yet:**
+  - "Move back 3 places" on the almost screen needs session 3's move-back rule and a public endpoint.
+  - "Go to Counter 2" says "Go to the counter" until counters exist (session 3); `PublicTicket` will need a `counterName` then.
+  - The closed screen's "Remind me at 9:00" needs web push (session 7). It shows "Check again" and "See other services" for now.
+- **Can't be shown live:** the closed and full screens are covered by core tests, but `PATCH /v1/queues/:id` (open/close) is still 501, so they can't be toggled in the running app until session 3.
+- **Demo data:** the demo tickets live in memory, so `demo-missed` can only be rejoined once per server start and `demo-served` only rated once.
+
+### Next session
+**Session 3: counter and dashboard.** Build `/counter` from the Counter frames:
+- Ready and Serving states
+- Done and call next, call again, no-show, transfer and pause
+- an Up next list and keyboard shortcuts
+
+Dashboard upgrades: an open/close switch per queue, ticket numbers, and call next instead of serving by picking.
+
+Core rules with tests: daily ticket numbers, call next, no-show, transfer, move back and max queue size.
+
+Also wire into the customer side:
+- `counterName` on `PublicTicket`
+- a public move-back endpoint for the almost screen

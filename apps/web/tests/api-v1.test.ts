@@ -9,6 +9,10 @@ import * as leave from "@/app/api/v1/public/tickets/[token]/leave/route"
 import * as served from "@/app/api/v1/tickets/[id]/served/route"
 import * as removeTicket from "@/app/api/v1/tickets/[id]/route"
 import * as rest from "@/app/api/v1/[...rest]/route"
+import * as venue from "@/app/api/v1/public/venues/[slug]/route"
+import * as checkIn from "@/app/api/v1/public/tickets/[token]/check-in/route"
+import * as rejoin from "@/app/api/v1/public/tickets/[token]/rejoin/route"
+import * as feedback from "@/app/api/v1/public/tickets/[token]/feedback/route"
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`http://localhost/api${path}`, {
@@ -27,7 +31,7 @@ describe("/api/v1 handlers", () => {
   it("serves the seeded demo queues", async () => {
     const res = await queues.GET(req("GET", "/v1/queues"))
     const body = await res.json()
-    expect(body.queues.map((q: { slug: string }) => q.slug)).toEqual(["demo-queue-123", "demo-queue-456"])
+    expect(body.queues.map((q: { slug: string }) => q.slug)).toEqual(["demo-queue-123", "demo-queue-456", "demo-lab-tests"])
   })
 
   it("runs a ticket through join, position, serve", async () => {
@@ -38,7 +42,7 @@ describe("/api/v1 handlers", () => {
 
     const a = (await (await join.POST(req("POST", `/v1/public/queues/${queue.id}/tickets`, { name: "Asha" }))).json()).ticket
     const b = (await (await join.POST(req("POST", `/v1/public/queues/${queue.id}/tickets`, { name: "Ben" }))).json()).ticket
-    expect([a.displayNumber, b.position]).toEqual(["C-01", 2])
+    expect([a.displayNumber, b.position]).toEqual(["D-01", 2])
 
     const list = (await (await queues.GET(req("GET", "/v1/queues"))).json()).queues
     const asha = list.find((q: { id: string }) => q.id === queue.id).tickets[0]
@@ -71,5 +75,30 @@ describe("/api/v1 handlers", () => {
     expect((await rest.GET(req("GET", "/v1/business"))).status).toBe(501)
     expect((await rest.POST(req("POST", "/v1/queues/x/call-next"))).status).toBe(501)
     expect((await rest.GET(req("GET", "/v1/nope"))).status).toBe(404)
+  })
+
+  it("venue page lists the demo services", async () => {
+    const body = await (await venue.GET(req("GET", "/v1/public/venues/easyq-demo"))).json()
+    expect(body.venue).toMatchObject({ name: "easyQ Demo", isOpen: true })
+    expect(body.venue.queues.map((q: { name: string }) => q.name)).toEqual(["Customer Service", "Appointments", "Lab tests"])
+    expect((await venue.GET(req("GET", "/v1/public/venues/nope"))).status).toBe(404)
+  })
+
+  it("check-in, rejoin and feedback on the demo tickets", async () => {
+    const turn = (await (await checkIn.POST(req("POST", "/v1/public/tickets/demo-your-turn/check-in"))).json()).ticket
+    expect(turn.stage).toBe("checked_in")
+
+    const fresh = (await (await rejoin.POST(req("POST", "/v1/public/tickets/demo-missed/rejoin"))).json()).ticket
+    expect(fresh).toMatchObject({ name: "Gopal Rao", status: "waiting", queueSlug: "demo-lab-tests" })
+    const again = await rejoin.POST(req("POST", "/v1/public/tickets/demo-missed/rejoin"))
+    expect(again.status).toBe(409)
+
+    const sent = await feedback.POST(req("POST", "/v1/public/tickets/demo-served/feedback", { rating: 5, tags: ["Short wait"] }))
+    expect(await sent.json()).toEqual({ ok: true })
+    const view = (await (await ticket.GET(req("GET", "/v1/public/tickets/demo-served"))).json()).ticket
+    expect(view).toMatchObject({ stage: "served", feedbackGiven: true })
+
+    const bad = await feedback.POST(req("POST", "/v1/public/tickets/demo-served/feedback", { rating: 9 }))
+    expect(bad.status).toBe(400)
   })
 })

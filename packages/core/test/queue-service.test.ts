@@ -83,4 +83,26 @@ describe("QueueService", () => {
     expect(slugify("  Café & Bar #1 ")).toBe("cafe-bar-1")
     expect(slugify("!!!")).toBe("queue")
   })
+
+  it("venue lists every queue with counts and the closed queue's next opening", async () => {
+    const { services, repos } = await setup()
+    const a = await services.queues.create(owner, { name: "General consultation" })
+    const b = await services.queues.create(owner, { name: "Lab tests" })
+    await services.tickets.join(a.id, { name: "Asha" })
+    await services.tickets.join(a.id, { name: "Ben" })
+    await repos.queues.update(b.id, { isOpen: false })
+    const biz = (await repos.businesses.findById("biz-1"))!
+    biz.settings.openingHours = [{ day: 3, open: "09:00", close: "17:00" }]
+    await repos.businesses.create(biz)
+
+    const venue = await services.queues.getVenue("biz-1")
+    expect(venue).toMatchObject({ slug: "biz-1", name: "Business biz-1", isOpen: true, waitingCount: 2 })
+    expect(venue.queues.map((q) => [q.name, q.waitingCount, q.isOpen, q.estimatedWaitMinutes])).toEqual([
+      ["General consultation", 2, true, 10],
+      ["Lab tests", 0, false, 0],
+    ])
+    expect(venue.queues[0]!.opensAt).toBeNull()
+    expect(venue.queues[1]!.opensAt).toBe("2026-12-09T03:30:00.000Z") // Wednesday 09:00 IST
+    await expect(services.queues.getVenue("nope")).rejects.toMatchObject({ code: "NOT_FOUND" })
+  })
 })
