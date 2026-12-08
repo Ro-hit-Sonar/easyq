@@ -20,6 +20,9 @@ const globalForEasyQ = globalThis as typeof globalThis & { __easyq?: Container }
 
 function build(): Container {
   const logger = createConsoleLogger(serverEnv.LOG_LEVEL, { app: "web" })
+  if (serverEnv.NODE_ENV === "production" && !serverEnv.DATABASE_URL) {
+    throw new Error("DATABASE_URL is required in production (Supabase transaction pooler URL)")
+  }
   // The one line that picks the store: Postgres when DATABASE_URL is set, otherwise in memory.
   const repos: Repositories = serverEnv.DATABASE_URL
     ? createPrismaRepositories(createPrismaClient(serverEnv.DATABASE_URL))

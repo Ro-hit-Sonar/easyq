@@ -333,7 +333,7 @@ Branch: `session-05-database`
   - `claimNext` locks the head of the waiting line with `FOR UPDATE SKIP LOCKED` inside a transaction.
 - **One-line switch** in `apps/web/lib/server/services.ts`:
   - With `DATABASE_URL` set, the app runs on Prisma; without it, on the in-memory repositories seeded with the demo.
-  - `DATABASE_URL` is required when `NODE_ENV=production`.
+  - `DATABASE_URL` is required in production: checked when the first request builds the services, so `next build` works without it.
 - **Seed:**
   - `src/seed-memory.ts` moved to `seed/demo.ts` and was renamed `seedDemo`; it works on any repositories.
   - `pnpm db:seed` (`seed/run.ts`) is idempotent.
@@ -374,7 +374,7 @@ Branch: `session-05-database`
 - **No `.env` loading in the app code:** Next loads `.env.local` itself, and Prisma's config and the seed load it explicitly. Shell env vars win, which is how tests and `migrate dev` aim at the local database.
 
 ### Known issues / notes
-- **Vercel needs `DATABASE_URL`** (the pooled URL) in its project env. Production refuses to start without it. `DIRECT_URL` is only needed where migrations run.
+- **Vercel needs `DATABASE_URL`** (the pooled URL) in its project env. Without it every API request fails with "DATABASE_URL is required in production". `DIRECT_URL` is only needed where migrations run.
 - **Never run `pnpm db:migrate` (`migrate dev`) against Supabase:** it can reset the database. Use a local DB for new migrations, then `pnpm db:deploy`.
 - **The Supabase demo data now includes test activity:** a "Supabase Check" ticket in Appointments, and David Wilson called to Counter 1. Session 8's nightly reset will clean the demo; until then it is harmless.
 - **The pg pool is 5 connections per server instance.** This is fine on Supavisor's transaction pooler; revisit if Vercel concurrency grows.
