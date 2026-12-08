@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Use cases</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F2F2F2}
+a{color:#0B0D12}
+@media (max-width:900px){.uc-grid,.uc-steps{grid-template-columns:minmax(0,1fr) !important}}
+</style>
+</helmet>
+<div style="font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12; background: #F2F2F2">
+  <dc-import name="SiteNav" active="use" hint-size="100%,96px"></dc-import>
+
+  <section style="padding: 72px 44px 120px; display: flex; flex-direction: column; gap: 56px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px">
+      <h1 style="margin: 0; max-width: 760px; font-size: clamp(40px, 5vw, 72px); line-height: 1; font-weight: 500; letter-spacing: -0.03em">Made for every place where people wait</h1>
+      <p style="margin: 0; max-width: 420px; font-size: 18px; line-height: 1.45; color: #4A4F5A">Same simple flow everywhere: scan, wait anywhere, get called. Here’s how it fits your kind of place.</p>
+    </div>
+
+    <div class="uc-grid" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{ cases }}" as="c" hint-placeholder-count="6">
+        <div style="padding: 28px; border-radius: 32px; background: {{ c.bg }}; color: {{ c.ink }}; display: flex; flex-direction: column; gap: 16px; min-height: 300px; box-sizing: border-box">
+          <span style="width: 52px; height: 52px; border-radius: 16px; background: {{ c.iconBg }}; color: {{ c.iconInk }}; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ c.letter }}</span>
+          <span style="font-size: 26px; font-weight: 600; letter-spacing: -0.01em">{{ c.title }}</span>
+          <span style="font-size: 16px; line-height: 1.45; color: {{ c.sub }}">{{ c.body }}</span>
+          <span style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 6px">
+            <sc-for list="{{ c.tags }}" as="t" hint-placeholder-count="2"><span style="padding: 5px 12px; border-radius: 999px; background: {{ c.tagBg }}; font-size: 13px; font-weight: 500">{{ t }}</span></sc-for>
+          </span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="padding: 48px; border-radius: 32px; background: #0B0D12; color: #FFFFFF; display: flex; flex-direction: column; gap: 32px">
+      <h2 style="margin: 0; font-size: 36px; font-weight: 500; letter-spacing: -0.02em">Live in three steps</h2>
+      <div class="uc-steps" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+        <div style="padding: 24px; border-radius: 24px; background: #1E2026; display: flex; flex-direction: column; gap: 10px"><span style="font-size: 15px; font-weight: 700; color: #CDF83C">01</span><span style="font-size: 22px; font-weight: 600">Set up your services</span><span style="font-size: 15px; line-height: 1.45; color: #B9BDC7">Add what people come for and which counters handle it.</span></div>
+        <div style="padding: 24px; border-radius: 24px; background: #1E2026; display: flex; flex-direction: column; gap: 10px"><span style="font-size: 15px; font-weight: 700; color: #CDF83C">02</span><span style="font-size: 22px; font-weight: 600">Print your poster</span><span style="font-size: 15px; line-height: 1.45; color: #B9BDC7">Put the QR code where people line up today.</span></div>
+        <div style="padding: 24px; border-radius: 24px; background: #1E2026; display: flex; flex-direction: column; gap: 10px"><span style="font-size: 15px; font-weight: 700; color: #CDF83C">03</span><span style="font-size: 22px; font-weight: 600">Call the next person</span><span style="font-size: 15px; line-height: 1.45; color: #B9BDC7">Staff tap one button. The customer’s phone does the rest.</span></div>
+      </div>
+      <a href="Onboarding.dc.html" style="align-self: flex-start; display: flex; align-items: center; height: 56px; padding: 0 26px; border-radius: 999px; background: #CDF83C; color: #0B0D12; font-size: 17px; font-weight: 600; text-decoration: none">Create your queue</a>
+    </div>
+  </section>
+
+  <dc-import name="Footer" hint-size="100%,1402px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const light = { bg: '#FFFFFF', ink: '#0B0D12', sub: '#4A4F5A', iconBg: '#1E2026', iconInk: '#CDF83C', tagBg: '#F2F2F2' };
+    const lime = { bg: '#CDF83C', ink: '#0B0D12', sub: '#2A3300', iconBg: '#0B0D12', iconInk: '#CDF83C', tagBg: 'rgba(255,255,255,0.55)' };
+    return {
+      cases: [
+        Object.assign({ letter: 'C', title: 'Clinics and hospitals', body: 'Patients wait in the car or café instead of a crowded room, and walk in when the doctor is ready.', tags: ['OPD', 'Lab tests', 'Pharmacy'] }, lime),
+        Object.assign({ letter: 'B', title: 'Banks', body: 'Separate queues for cash, accounts and loans, each with its own ticket letter and counters.', tags: ['Branches', 'Service desks'] }, light),
+        Object.assign({ letter: 'G', title: 'Government offices', body: 'Fair, first-come order that everyone can see on the display, with fewer arguments at the desk.', tags: ['Passports', 'Licences'] }, light),
+        Object.assign({ letter: 'S', title: 'Salons and spas', body: 'Walk-ins join from the door and get a text when their stylist is free. No more crowded reception.', tags: ['Walk-ins', 'Stylists'] }, light),
+        Object.assign({ letter: 'R', title: 'Restaurants', body: 'Guests put their name down, take a walk, and get a message when their table is ready.', tags: ['Waitlist', 'Tables'] }, light),
+        Object.assign({ letter: 'X', title: 'Service centres', body: 'Repairs and pickups move smoothly, with staff calling the next person from any counter.', tags: ['Repairs', 'Pickups'] }, light)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

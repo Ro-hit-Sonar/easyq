@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Feedback</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#F2F2F2}a{color:#0B0D12}</style>
+</helmet>
+<div style="font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12; background: #F2F2F2; min-height: 100vh; box-sizing: border-box; padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 18px">
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 40px">
+    <span style="display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; letter-spacing: -0.03em">
+      <svg width="26" height="26" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="12.5" stroke="#0B0D12" stroke-width="3.4"></circle><path d="M26.5 26.5L34 34" stroke="#0B0D12" stroke-width="3.4" stroke-linecap="round"></path><circle cx="18" cy="18" r="4" fill="#CDF83C"></circle></svg>
+      easyQ
+    </span>
+    <span style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #E6F7B8; color: #3B4A00; font-size: 13px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 999px; background: #3B4A00"></span>Served</span>
+  </header>
+
+  <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px">
+    <h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -0.01em">How was your wait?</h1>
+    <span style="font-size: 15px; color: #4A4F5A">City Clinic · you waited 17 min</span>
+  </div>
+
+  <div role="radiogroup" aria-label="Rate your visit" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+    <sc-for list="{{ ratings }}" as="r" hint-placeholder-count="5">
+      <button type="button" role="radio" aria-checked="{{ r.on }}" aria-label="{{ r.label }}" onClick="{{ r.pick }}" style="height: 64px; border: 0; border-radius: 18px; background: {{ r.bg }}; font-family: inherit; font-size: 22px; font-weight: 600; color: #0B0D12; cursor: pointer">{{ r.n }}</button>
+    </sc-for>
+  </div>
+  <span style="display: flex; justify-content: space-between; margin-top: -10px; font-size: 13px; color: #4A4F5A"><span>Poor</span><span>Great</span></span>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 14px; font-weight: 600">What stood out?</span>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{ chips }}" as="c" hint-placeholder-count="6">
+        <button type="button" aria-pressed="{{ c.on }}" onClick="{{ c.toggle }}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: {{ c.bg }}; color: {{ c.ink }}; font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer">{{ c.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+
+  <label style="display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 14px; font-weight: 600">Anything else? <span style="font-weight: 400; color: #4A4F5A">Optional</span></span>
+    <span style="height: 92px; padding: 14px 16px; box-sizing: border-box; border-radius: 14px; background: #FFFFFF; font-size: 16px; color: #6E727A">Tell City Clinic how it went</span>
+  </label>
+
+  <div style="margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 6px">
+    <a href="#" style="width: 100%; display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 999px; background: #CDF83C; font-size: 17px; font-weight: 600; text-decoration: none">Send feedback</a>
+    <a href="#" style="padding: 8px; font-size: 15px; font-weight: 600">Skip</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const rating = s.rating ?? 4;
+    const picked = s.picked || { 'Short wait': true, 'Clear updates': true };
+    const labels = ['Poor', 'Not great', 'Okay', 'Good', 'Great'];
+    return {
+      ratings: [1, 2, 3, 4, 5].map((n) => ({
+        n: n,
+        label: n + ' of 5, ' + labels[n - 1],
+        on: n === rating,
+        bg: n === rating ? '#CDF83C' : '#FFFFFF',
+        pick: () => this.setState({ rating: n })
+      })),
+      chips: ['Short wait', 'Clear updates', 'Friendly staff', 'Easy to join', 'Took too long', 'Confusing'].map((label) => {
+        const on = !!picked[label];
+        return {
+          label: label,
+          on: on,
+          bg: on ? '#0B0D12' : '#FFFFFF',
+          ink: on ? '#FFFFFF' : '#0B0D12',
+          toggle: () => this.setState({ picked: Object.assign({}, picked, { [label]: !on }) })
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

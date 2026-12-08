@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – States</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#F2F2F2}</style>
+</helmet>
+<div style="font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12; background: #F2F2F2; padding: 80px 44px; box-sizing: border-box; display: flex; flex-direction: column; gap: 56px">
+  <div style="display: flex; flex-direction: column; gap: 12px; max-width: 700px">
+    <h1 style="margin: 0; font-size: 48px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em">Empty, loading and error states</h1>
+    <p style="margin: 0; font-size: 18px; line-height: 1.45">What people see when things aren’t normal. <span style="color: #63676F">Always say what happened and what to do next.</span></p>
+  </div>
+
+  <section style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-size: 28px; font-weight: 500">Customer</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{ customer }}" as="c" hint-placeholder-count="4">
+        <div style="height: 520px; border-radius: 32px; background: #FFFFFF; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+          <span style="font-size: 13px; font-weight: 600; color: #4A4F5A">{{ c.label }}</span>
+          <div style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center">
+            <span style="width: 64px; height: 64px; border-radius: 999px; background: {{ c.iconBg }}; color: {{ c.iconInk }}; font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ c.icon }}</span>
+            <span style="font-size: 24px; line-height: 1.15; font-weight: 600">{{ c.title }}</span>
+            <span style="font-size: 15px; line-height: 1.45; color: #4A4F5A">{{ c.body }}</span>
+          </div>
+          <span style="display: flex; align-items: center; justify-content: center; height: 50px; border-radius: 999px; background: {{ c.btnBg }}; color: {{ c.btnInk }}; font-size: 16px; font-weight: 600">{{ c.cta }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-size: 28px; font-weight: 500">Staff and admin</h2>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <div style="height: 360px; border-radius: 32px; background: #FFFFFF; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center">
+        <span style="font-size: 13px; font-weight: 600; color: #4A4F5A">Counter · nobody waiting</span>
+        <span style="font-size: 30px; font-weight: 500; letter-spacing: -0.01em">All caught up</span>
+        <span style="font-size: 15px; line-height: 1.45; color: #4A4F5A">No one is waiting for Counter 2. We’ll chime when someone joins.</span>
+        <span style="height: 50px; padding: 0 22px; border-radius: 999px; background: #E4E4E4; color: #6E727A; font-size: 16px; font-weight: 600; display: flex; align-items: center">Call next</span>
+      </div>
+      <div style="height: 360px; border-radius: 32px; background: #FFFFFF; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center">
+        <span style="font-size: 13px; font-weight: 600; color: #4A4F5A">Admin · no queues yet</span>
+        <span style="width: 56px; height: 56px; border-radius: 16px; border: 2px dashed #A0A3AA; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #4A4F5A">+</span>
+        <span style="font-size: 26px; font-weight: 500">Create your first queue</span>
+        <span style="font-size: 15px; line-height: 1.45; color: #4A4F5A">Add a service like “General consultation” and we’ll make the QR poster.</span>
+        <span style="height: 50px; padding: 0 22px; border-radius: 999px; background: #CDF83C; font-size: 16px; font-weight: 600; display: flex; align-items: center">+ New queue</span>
+      </div>
+      <div style="height: 360px; border-radius: 32px; background: #FFFFFF; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+        <span style="font-size: 13px; font-weight: 600; color: #4A4F5A">Admin · loading</span>
+        <span style="width: 45%; height: 22px; border-radius: 8px; background: #EDEDED"></span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <span style="height: 72px; border-radius: 16px; background: #F2F2F2"></span>
+          <span style="height: 72px; border-radius: 16px; background: #F2F2F2"></span>
+        </div>
+        <span style="flex-grow: 1; border-radius: 16px; background: #F2F2F2; display: flex; align-items: flex-end; gap: 8px; padding: 14px" aria-hidden="true">
+          <span style="flex-grow: 1; height: 30%; border-radius: 4px; background: #E4E4E4"></span><span style="flex-grow: 1; height: 55%; border-radius: 4px; background: #E4E4E4"></span><span style="flex-grow: 1; height: 80%; border-radius: 4px; background: #E4E4E4"></span><span style="flex-grow: 1; height: 45%; border-radius: 4px; background: #E4E4E4"></span><span style="flex-grow: 1; height: 65%; border-radius: 4px; background: #E4E4E4"></span>
+        </span>
+        <span style="font-size: 13px; color: #4A4F5A">Skeletons keep the layout still while numbers load.</span>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: flex; flex-direction: column; gap: 20px">
+    <h2 style="margin: 0; font-size: 28px; font-weight: 500">Alerts</h2>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{ alerts }}" as="a" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 20px; background: {{ a.bg }}; color: {{ a.ink }}">
+          <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; background: {{ a.ink }}; color: {{ a.bg }}; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ a.icon }}</span>
+          <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{ a.title }}</span><span style="font-size: 14px; line-height: 1.4">{{ a.body }}</span></span>
+          <span style="flex-shrink: 0; padding: 8px 14px; border-radius: 999px; background: #FFFFFF; color: #0B0D12; font-size: 14px; font-weight: 600">{{ a.cta }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      customer: [
+        { label: 'Queue closed', icon: 'z', iconBg: '#E4E4E4', iconInk: '#3A3E46', title: 'City Clinic is closed right now', body: 'The queue opens again tomorrow at 9:00 am.', cta: 'Remind me at 9:00', btnBg: '#0B0D12', btnInk: '#FFFFFF' },
+        { label: 'Queue full', icon: '!', iconBg: '#FFF1C7', iconInk: '#6B4A00', title: 'The queue is full for today', body: 'Too many people are already waiting. Try another service or come back later.', cta: 'See other services', btnBg: '#CDF83C', btnInk: '#0B0D12' },
+        { label: 'No connection', icon: '~', iconBg: '#DADDF7', iconInk: '#1E2A8A', title: 'You’re offline', body: 'You’re still in line as A-31. We’ll still text you when it’s your turn.', cta: 'Try again', btnBg: '#F2F2F2', btnInk: '#0B0D12' },
+        { label: 'Link expired', icon: '?', iconBg: '#FBE1DE', iconInk: '#8A2418', title: 'This ticket has ended', body: 'A-31 was served or cancelled. Scan the poster at the venue to join again.', cta: 'Scan a new code', btnBg: '#F2F2F2', btnInk: '#0B0D12' }
+      ],
+      alerts: [
+        { icon: '!', title: 'SMS didn’t reach A-33', body: 'The number may be wrong. Call the name out at the counter.', cta: 'Retry', bg: '#FBE1DE', ink: '#8A2418' },
+        { icon: '₹', title: 'Payment didn’t go through', body: 'Update your card by 5 Dec to keep WhatsApp and reports on.', cta: 'Update card', bg: '#FFF1C7', ink: '#6B4A00' },
+        { icon: 'i', title: 'You’re close to your SMS limit', body: '1,840 of 2,000 used this month.', cta: 'See plans', bg: '#DADDF7', ink: '#1E2A8A' },
+        { icon: '✓', title: 'Invite sent to vikram@cityclinic.in', body: 'They’ll appear as Active once they log in.', cta: 'Undo', bg: '#E6F7B8', ink: '#3B4A00' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Pricing</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F2F2F2}
+a{color:#0B0D12}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #3D4BC4;outline-offset:2px}
+@media (max-width:900px){.pr-grid{grid-template-columns:minmax(0,1fr) !important}}
+</style>
+</helmet>
+<div style="font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12; background: #F2F2F2">
+  <dc-import name="SiteNav" active="pricing" hint-size="100%,96px"></dc-import>
+
+  <section style="padding: 72px 44px 120px; display: flex; flex-direction: column; align-items: center; gap: 48px">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; max-width: 720px">
+      <h1 style="margin: 0; font-size: clamp(40px, 5vw, 72px); line-height: 1; font-weight: 500; letter-spacing: -0.03em">Pricing that grows with your queue</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 1.45; color: #4A4F5A">Start free with one queue. Upgrade when you add counters.</p>
+      <div role="group" aria-label="Billing period" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #FFFFFF">
+        <button type="button" aria-pressed="{{ isMonthly }}" onClick="{{ setMonthly }}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: {{ monthBg }}; color: {{ monthInk }}; font-size: 15px; font-weight: 600">Monthly</button>
+        <button type="button" aria-pressed="{{ isYearly }}" onClick="{{ setYearly }}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: {{ yearBg }}; color: {{ yearInk }}; font-size: 15px; font-weight: 600">Yearly · 2 months free</button>
+      </div>
+    </div>
+
+    <div class="pr-grid" style="width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch">
+      <div style="padding: 32px; border-radius: 32px; background: #FFFFFF; display: flex; flex-direction: column; gap: 20px">
+        <span style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 24px; font-weight: 600">Starter</span><span style="font-size: 15px; color: #4A4F5A">For one counter, trying it out</span></span>
+        <span style="font-size: 52px; font-weight: 600; letter-spacing: -0.03em">₹0</span>
+        <a href="Onboarding.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 999px; background: #F2F2F2; font-size: 16px; font-weight: 600; text-decoration: none">Start free</a>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+          <sc-for list="{{ starter }}" as="f" hint-placeholder-count="4"><li style="display: flex; gap: 10px"><span style="color: #3B4A00; font-weight: 700">✓</span>{{ f }}</li></sc-for>
+        </ul>
+      </div>
+      <div style="padding: 32px; border-radius: 32px; background: #0B0D12; color: #FFFFFF; display: flex; flex-direction: column; gap: 20px">
+        <span style="display: flex; justify-content: space-between; align-items: flex-start"><span style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 24px; font-weight: 600">Growth</span><span style="font-size: 15px; color: #B9BDC7">For busy single locations</span></span><span style="padding: 4px 12px; border-radius: 999px; background: #CDF83C; color: #0B0D12; font-size: 13px; font-weight: 600">Most popular</span></span>
+        <span style="display: flex; align-items: baseline; gap: 6px"><span style="font-size: 52px; font-weight: 600; letter-spacing: -0.03em">{{ growthPrice }}</span><span style="font-size: 15px; color: #B9BDC7">{{ growthUnit }}</span></span>
+        <a href="Onboarding.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 999px; background: #CDF83C; font-size: 16px; font-weight: 600; text-decoration: none; color: #0B0D12">Start 14-day trial</a>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+          <sc-for list="{{ growth }}" as="f" hint-placeholder-count="5"><li style="display: flex; gap: 10px"><span style="color: #CDF83C; font-weight: 700">✓</span>{{ f }}</li></sc-for>
+        </ul>
+      </div>
+      <div style="padding: 32px; border-radius: 32px; background: #FFFFFF; display: flex; flex-direction: column; gap: 20px">
+        <span style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 24px; font-weight: 600">Business</span><span style="font-size: 15px; color: #4A4F5A">For chains and large offices</span></span>
+        <span style="font-size: 52px; font-weight: 600; letter-spacing: -0.03em">Custom</span>
+        <a href="Contact.dc.html" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 999px; background: #F2F2F2; font-size: 16px; font-weight: 600; text-decoration: none">Book a demo</a>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+          <sc-for list="{{ business }}" as="f" hint-placeholder-count="5"><li style="display: flex; gap: 10px"><span style="color: #3B4A00; font-weight: 700">✓</span>{{ f }}</li></sc-for>
+        </ul>
+      </div>
+    </div>
+
+    <div style="width: 100%; max-width: 860px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0 0 8px; font-size: 32px; font-weight: 500; letter-spacing: -0.01em; text-align: center">Questions</h2>
+      <sc-for list="{{ faqs }}" as="q" hint-placeholder-count="4">
+        <div style="border-radius: 22px; background: #FFFFFF; overflow: hidden">
+          <button type="button" aria-expanded="{{ q.open }}" onClick="{{ q.toggle }}" style="width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 24px; border: 0; background: #FFFFFF; color: #0B0D12; font-size: 17px; font-weight: 600; text-align: left">{{ q.q }}<span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 999px; background: #F2F2F2; display: flex; align-items: center; justify-content: center; font-size: 18px">{{ q.sign }}</span></button>
+          <sc-if value="{{ q.open }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 0 24px 20px; font-size: 16px; line-height: 1.5; color: #3A3E46">{{ q.a }}</p></sc-if>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <dc-import name="Footer" hint-size="100%,1402px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const yearly = !!s.yearly;
+    const open = s.open ?? 0;
+    const faqList = [
+      ['Do my customers need to download an app?', 'No. They scan a QR code or open a link, join on a web page, and get updates by SMS or WhatsApp.'],
+      ['What counts as an SMS?', 'Each text we send a customer, like “you’re in” or “it’s your turn”. A typical visit uses three or four.'],
+      ['Can I use it at more than one location?', 'Yes. Each location gets its own queues, counters and poster. Business plans add a view across all of them.'],
+      ['Can I cancel anytime?', 'Yes. Monthly plans stop at the end of the month and you keep your data for 30 days.']
+    ];
+    return {
+      isMonthly: !yearly, isYearly: yearly,
+      monthBg: yearly ? 'transparent' : '#0B0D12', monthInk: yearly ? '#0B0D12' : '#FFFFFF',
+      yearBg: yearly ? '#0B0D12' : 'transparent', yearInk: yearly ? '#FFFFFF' : '#0B0D12',
+      growthPrice: yearly ? '₹2,083' : '₹2,499',
+      growthUnit: yearly ? '/ month, billed yearly' : '/ month',
+      setMonthly: () => this.setState({ yearly: false }),
+      setYearly: () => this.setState({ yearly: true }),
+      starter: ['1 queue and 1 counter', '100 SMS a month', 'QR poster and join page', 'easyQ branding on join page'],
+      growth: ['5 queues and 10 counters', '2,000 SMS a month', 'WhatsApp updates', 'Reports and customer ratings', 'Your logo on the join page'],
+      business: ['Unlimited queues and counters', 'Many locations, one dashboard', 'TV display screens', 'Custom SMS sender name', 'Priority support'],
+      faqs: faqList.map((f, i) => ({ q: f[0], a: f[1], open: i === open, sign: i === open ? '−' : '+', toggle: () => this.setState({ open: i === open ? -1 : i }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

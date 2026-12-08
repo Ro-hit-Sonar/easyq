@@ -1,0 +1,237 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* The design is authored on a 1440px canvas. Backgrounds stay full-bleed;
+     content sits in this measure so nothing stretches on a wide monitor. */
+  .shell {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1440px;
+  }
+
+  /* Hero / CTA photo. The gradient sits underneath the image so a missing
+     file degrades to the sky-over-grass look instead of an empty box.
+     Position matches the design export: center 62%. */
+  .photo-hero {
+    background-color: #8cb7dd;
+    background-image: url("/hero-queue.jpg"),
+      radial-gradient(
+        120% 80% at 50% 118%,
+        #cdf83c 0%,
+        #8fc53f 26%,
+        transparent 62%
+      ),
+      linear-gradient(180deg, #7fb0db 0%, #a9cdea 60%, #cfe3f3 100%);
+    background-size: cover, cover, cover;
+    background-position: center 62%, center, center;
+    background-repeat: no-repeat;
+  }
+
+  /* Darkening layer for photo panels that carry white text. The design's
+     CTA band uses rgba(8, 14, 28, 0.32). */
+  .photo-scrim::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 14, 28, 0.32);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  /* Oversized magnifier watermarks behind the dark / tinted panels, taken
+     verbatim from the export's .bento-photo and .sc-photo rules. */
+  .mark-dark {
+    background-color: #0b0d12;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='18' cy='18' r='12.5' fill='none' stroke='%23CDF83C' stroke-opacity='.16' stroke-width='3'/%3E%3Cpath d='M26.5 26.5L34 34' stroke='%23CDF83C' stroke-opacity='.16' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 900px 900px;
+    background-position: right -260px top -300px;
+  }
+
+  .mark-lime {
+    background-color: #cdf83c;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='18' cy='18' r='12.5' fill='none' stroke='%230B0D12' stroke-opacity='.1' stroke-width='3'/%3E%3Cpath d='M26.5 26.5L34 34' stroke='%230B0D12' stroke-opacity='.1' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 780px 780px;
+    background-position: right -230px top -190px;
+  }
+
+  .mark-indigo {
+    background-color: #daddf7;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='18' cy='18' r='12.5' fill='none' stroke='%233D4BC4' stroke-opacity='.22' stroke-width='3'/%3E%3Cpath d='M26.5 26.5L34 34' stroke='%233D4BC4' stroke-opacity='.22' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-size: 780px 780px;
+    background-position: left -260px bottom -300px;
+  }
+
+  /* ---------------------------------------------- video player sliders */
+  /* Seek + volume share a track painted by a --played gradient stop that
+     the player keeps in sync, so the fill is lime up to the playhead. */
+  .vp-range {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .vp-range::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      #cdf83c 0%,
+      #cdf83c var(--played, 0%),
+      rgba(255, 255, 255, 0.32) var(--played, 0%),
+      rgba(255, 255, 255, 0.32) var(--buffered, 0%),
+      rgba(255, 255, 255, 0.16) var(--buffered, 0%),
+      rgba(255, 255, 255, 0.16) 100%
+    );
+  }
+
+  .vp-range::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      #cdf83c 0%,
+      #cdf83c var(--played, 0%),
+      rgba(255, 255, 255, 0.32) var(--played, 0%),
+      rgba(255, 255, 255, 0.32) var(--buffered, 0%),
+      rgba(255, 255, 255, 0.16) var(--buffered, 0%),
+      rgba(255, 255, 255, 0.16) 100%
+    );
+  }
+
+  .vp-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -4px;
+    border-radius: 999px;
+    background: #cdf83c;
+    border: 2px solid #0b0d12;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  .vp-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: #cdf83c;
+    border: 2px solid #0b0d12;
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  .vp-range:hover::-webkit-slider-thumb,
+  .vp-range:focus-visible::-webkit-slider-thumb {
+    opacity: 1;
+  }
+
+  .vp-range:hover::-moz-range-thumb,
+  .vp-range:focus-visible::-moz-range-thumb {
+    opacity: 1;
+  }
+
+  .vp-range:focus-visible {
+    outline: 2px solid #cdf83c;
+    outline-offset: 4px;
+  }
+}
+
+@layer base {
+  :root {
+    /* easyQ design-system palette
+       Ink #0B0D12 · Graphite #1E2026 · Slate #4A4F5A · Mist #E4E4E4
+       Surface #F2F2F2 · White #FFFFFF · Lime #CDF83C · Indigo #3D4BC4
+       Indigo100 #DADDF7 · Success #E6F788 · Warning #FFF1C7 · Error #F8E1DE */
+    --background: 0 0% 95%;
+    --foreground: 223 24% 6%;
+    --card: 0 0% 100%;
+    --card-foreground: 223 24% 6%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 223 24% 6%;
+    --primary: 223 24% 6%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 89%;
+    --secondary-foreground: 223 24% 6%;
+    --muted: 0 0% 89%;
+    --muted-foreground: 221 10% 32%;
+    --accent: 74 93% 60%;
+    --accent-foreground: 223 24% 6%;
+    --destructive: 4 64% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 89%;
+    --input: 0 0% 89%;
+    --ring: 234 53% 50%;
+    --chart-1: 234 53% 50%;
+    --chart-2: 74 93% 60%;
+    --chart-3: 221 10% 32%;
+    --chart-4: 234 64% 91%;
+    --chart-5: 225 12% 13%;
+    --radius: 0.875rem;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 221 10% 32%;
+    --sidebar-primary: 223 24% 6%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 0% 95%;
+    --sidebar-accent-foreground: 223 24% 6%;
+    --sidebar-border: 0 0% 89%;
+    --sidebar-ring: 234 53% 50%;
+  }
+
+  /* The design is light-only and nothing in the app toggles `.dark`; this
+     block is kept so the shadcn primitives still resolve if it ever is. */
+  .dark {
+    --background: 223 24% 6%;
+    --foreground: 0 0% 98%;
+    --card: 225 12% 13%;
+    --card-foreground: 0 0% 98%;
+    --popover: 225 12% 13%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 223 24% 6%;
+    --secondary: 225 12% 13%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 225 12% 13%;
+    --muted-foreground: 0 0% 64%;
+    --accent: 74 93% 60%;
+    --accent-foreground: 223 24% 6%;
+    --destructive: 4 64% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 225 12% 18%;
+    --input: 225 12% 18%;
+    --ring: 234 53% 50%;
+    --chart-1: 234 53% 50%;
+    --chart-2: 74 93% 60%;
+    --chart-3: 0 0% 64%;
+    --chart-4: 234 64% 91%;
+    --chart-5: 0 0% 89%;
+    --sidebar-background: 225 12% 13%;
+    --sidebar-foreground: 0 0% 89%;
+    --sidebar-primary: 74 93% 60%;
+    --sidebar-primary-foreground: 223 24% 6%;
+    --sidebar-accent: 223 24% 6%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 225 12% 18%;
+    --sidebar-ring: 234 53% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+  }
+}

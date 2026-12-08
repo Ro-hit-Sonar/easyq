@@ -1,0 +1,135 @@
+import type {
+  BusinessRecord,
+  BusinessRepository,
+  QueuePatch,
+  QueueRecord,
+  QueueRepository,
+  Repositories,
+  TicketPatch,
+  TicketRecord,
+  TicketRepository,
+} from "../ports"
+import { notFound } from "../errors"
+
+const clone = <T>(value: T): T => structuredClone(value)
+
+const byQueueOrder = (a: TicketRecord, b: TicketRecord) =>
+  a.joinedAt.getTime() - b.joinedAt.getTime() || a.number - b.number
+
+export class InMemoryBusinessRepository implements BusinessRepository {
+  private readonly rows = new Map<string, BusinessRecord>()
+
+  async findById(id: string) {
+    const row = this.rows.get(id)
+    return row ? clone(row) : null
+  }
+
+  async create(record: BusinessRecord) {
+    this.rows.set(record.id, clone(record))
+    return clone(record)
+  }
+}
+
+export class InMemoryQueueRepository implements QueueRepository {
+  private readonly rows = new Map<string, QueueRecord>()
+
+  async listByBusiness(businessId: string) {
+    return [...this.rows.values()]
+      .filter((q) => q.businessId === businessId)
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map(clone)
+  }
+
+  async findById(id: string) {
+    const row = this.rows.get(id)
+    return row ? clone(row) : null
+  }
+
+  async findBySlug(slug: string) {
+    const row = [...this.rows.values()].find((q) => q.slug === slug)
+    return row ? clone(row) : null
+  }
+
+  async create(record: QueueRecord) {
+    this.rows.set(record.id, clone(record))
+    return clone(record)
+  }
+
+  async update(id: string, patch: QueuePatch) {
+    const row = this.rows.get(id)
+    if (!row) throw notFound("Queue")
+    const next = { ...row, ...patch }
+    this.rows.set(id, next)
+    return clone(next)
+  }
+
+  async delete(id: string) {
+    this.rows.delete(id)
+  }
+}
+
+export class InMemoryTicketRepository implements TicketRepository {
+  private readonly rows = new Map<string, TicketRecord>()
+
+  async findById(id: string) {
+    const row = this.rows.get(id)
+    return row ? clone(row) : null
+  }
+
+  async findByToken(token: string) {
+    const row = [...this.rows.values()].find((t) => t.token === token)
+    return row ? clone(row) : null
+  }
+
+  async listByQueueDay(queueId: string, serviceDay: string) {
+    return [...this.rows.values()]
+      .filter((t) => t.queueId === queueId && t.serviceDay === serviceDay)
+      .sort(byQueueOrder)
+      .map(clone)
+  }
+
+  async listWaiting(queueId: string) {
+    return [...this.rows.values()]
+      .filter((t) => t.queueId === queueId && t.status === "waiting")
+      .sort(byQueueOrder)
+      .map(clone)
+  }
+
+  async nextNumber(queueId: string, serviceDay: string) {
+    let max = 0
+    for (const t of this.rows.values()) {
+      if (t.queueId === queueId && t.serviceDay === serviceDay && t.number > max) max = t.number
+    }
+    return max + 1
+  }
+
+  async create(record: TicketRecord) {
+    this.rows.set(record.id, clone(record))
+    return clone(record)
+  }
+
+  async update(id: string, patch: TicketPatch) {
+    const row = this.rows.get(id)
+    if (!row) throw notFound("Ticket")
+    const next = { ...row, ...patch }
+    this.rows.set(id, next)
+    return clone(next)
+  }
+
+  async delete(id: string) {
+    this.rows.delete(id)
+  }
+
+  async deleteByQueue(queueId: string) {
+    for (const [id, t] of this.rows) if (t.queueId === queueId) this.rows.delete(id)
+  }
+}
+
+/** Fresh, empty in-memory repositories. Used by tests and, until session 5, by the app. */
+export function createInMemoryRepositories(): Repositories {
+  return {
+    businesses: new InMemoryBusinessRepository(),
+    queues: new InMemoryQueueRepository(),
+    tickets: new InMemoryTicketRepository(),
+  }
+}

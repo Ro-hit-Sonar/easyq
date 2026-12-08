@@ -1,0 +1,34 @@
+import type { Metadata } from "next";
+import { Urbanist } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { Toaster } from "@/components/ui/toaster";
+import "./globals.css";
+
+const urbanist = Urbanist({
+  subsets: ["latin"],
+  variable: "--font-urbanist",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: "easyQ — Your place in line, without the line.",
+  description:
+    "Queue management that respects everyone's time. Customers wait wherever they like, and your team serves them one by one.",
+  generator: "dev",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="en" className={urbanist.variable}>
+      <body className="font-sans">
+        {children}
+        <Toaster />
+        <Analytics />
+      </body>
+    </html>
+  );
+}

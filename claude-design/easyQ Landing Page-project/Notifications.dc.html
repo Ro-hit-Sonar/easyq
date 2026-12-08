@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Notifications</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#F2F2F2}</style>
+</helmet>
+<div style="font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12; background: #F2F2F2; padding: 80px 44px; box-sizing: border-box; display: flex; flex-direction: column; gap: 40px">
+  <div style="display: flex; flex-direction: column; gap: 12px; max-width: 700px">
+    <h1 style="margin: 0; font-size: 48px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em">Notifications</h1>
+    <p style="margin: 0; font-size: 18px; line-height: 1.45">Five moments, same words on every channel. <span style="color: #63676F">SMS stays under 160 characters and always starts with “easyQ:”.</span></p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+
+    <div style="border-radius: 32px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+      <span style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 18px; font-weight: 600">SMS</span><span style="font-size: 13px; color: #4A4F5A">from EASYQ</span></span>
+      <sc-for list="{{ sms }}" as="m" hint-placeholder-count="5">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 12px; font-weight: 600; color: {{ m.tagInk }}">{{ m.moment }}</span>
+          <span style="align-self: flex-start; max-width: 92%; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: #F2F2F2; font-size: 14px; line-height: 1.4">{{ m.text }}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="border-radius: 32px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+      <span style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 18px; font-weight: 600">WhatsApp</span><span style="font-size: 13px; color: #4A4F5A">with quick replies</span></span>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12px; font-weight: 600; color: #6B4A00">Almost your turn</span>
+        <div style="align-self: flex-start; max-width: 92%; border-radius: 18px 18px 18px 6px; background: #F2F2F2; overflow: hidden">
+          <span style="display: block; padding: 12px 14px; font-size: 14px; line-height: 1.4"><strong>Almost your turn</strong><br>You’re 2nd in line at City Clinic, about 2 min. Please head back to the Ground floor.</span>
+          <span style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid #E4E4E4; font-size: 14px; font-weight: 600; color: #3D4BC4; text-align: center"><span style="padding: 10px; border-right: 1px solid #E4E4E4">I’m on my way</span><span style="padding: 10px">Need more time</span></span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12px; font-weight: 600; color: #0B0D12">Your turn</span>
+        <div style="align-self: flex-start; max-width: 92%; border-radius: 18px 18px 18px 6px; background: #CDF83C; overflow: hidden">
+          <span style="display: block; padding: 12px 14px; font-size: 14px; line-height: 1.4"><strong>It’s your turn · A-31</strong><br>Please go to Counter 2. We’ll hold your place for 3 minutes.</span>
+          <span style="display: block; border-top: 1px solid rgba(11, 13, 18, 0.15); padding: 10px; font-size: 14px; font-weight: 600; text-align: center">Check me in</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12px; font-weight: 600; color: #8A2418">Missed turn</span>
+        <div style="align-self: flex-start; max-width: 92%; border-radius: 18px 18px 18px 6px; background: #F2F2F2; overflow: hidden">
+          <span style="display: block; padding: 12px 14px; font-size: 14px; line-height: 1.4">We called A-31 at 10:42 and couldn’t find you. You can rejoin, you’d be about 9th.</span>
+          <span style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid #E4E4E4; font-size: 14px; font-weight: 600; color: #3D4BC4; text-align: center"><span style="padding: 10px; border-right: 1px solid #E4E4E4">Rejoin</span><span style="padding: 10px">Leave</span></span>
+        </div>
+      </div>
+      <span style="font-size: 13px; color: #4A4F5A">Customers who opt in on the join page get WhatsApp instead of SMS.</span>
+    </div>
+
+    <div style="border-radius: 32px; background: #FFFFFF; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+      <span style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 18px; font-weight: 600">Email receipt</span><span style="font-size: 13px; color: #4A4F5A">optional, after service</span></span>
+      <div style="border-radius: 20px; border: 1px solid #ECECEC; overflow: hidden">
+        <div style="padding: 20px; background: #0B0D12; color: #FFFFFF; display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; letter-spacing: -0.03em">
+          <svg width="22" height="22" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="12.5" stroke="#FFFFFF" stroke-width="3.4"></circle><path d="M26.5 26.5L34 34" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"></path><circle cx="18" cy="18" r="4" fill="#CDF83C"></circle></svg>
+          easyQ
+        </div>
+        <div style="padding: 22px 20px; display: flex; flex-direction: column; gap: 14px">
+          <span style="font-size: 22px; line-height: 1.2; font-weight: 600">Thanks for visiting City Clinic</span>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+            <span style="padding: 12px; border-radius: 14px; background: #F4F4F4; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #4A4F5A">Ticket</span><span style="font-size: 17px; font-weight: 600">A-31</span></span>
+            <span style="padding: 12px; border-radius: 14px; background: #F4F4F4; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #4A4F5A">You waited</span><span style="font-size: 17px; font-weight: 600">17 min</span></span>
+            <span style="padding: 12px; border-radius: 14px; background: #F4F4F4; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #4A4F5A">Served at</span><span style="font-size: 17px; font-weight: 600">Counter 2</span></span>
+            <span style="padding: 12px; border-radius: 14px; background: #F4F4F4; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #4A4F5A">Date</span><span style="font-size: 17px; font-weight: 600">26 Nov</span></span>
+          </div>
+          <span style="font-size: 15px; line-height: 1.45">How was your wait? It takes five seconds.</span>
+          <span style="display: flex; align-items: center; justify-content: center; height: 46px; border-radius: 999px; background: #CDF83C; font-size: 15px; font-weight: 600">Rate your visit</span>
+          <span style="font-size: 12px; color: #4A4F5A">You got this because you joined a queue with easyQ. Unsubscribe</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      sms: [
+        { moment: 'Joined', tagInk: '#1E2A8A', text: 'easyQ: You’re in the City Clinic queue. Ticket A-31, about 18 min. Track live: easyq.in/t/a31' },
+        { moment: '3rd in line', tagInk: '#1E2A8A', text: 'easyQ: You’re 3rd in line at City Clinic, about 6 min. We’ll text again when you’re next.' },
+        { moment: 'Almost your turn', tagInk: '#6B4A00', text: 'easyQ: Almost your turn! You’re 2nd. Please head back to City Clinic, Ground floor.' },
+        { moment: 'Your turn', tagInk: '#0B0D12', text: 'easyQ: It’s your turn. A-31, please go to Counter 2. We’ll hold your place for 3 min.' },
+        { moment: 'Missed turn', tagInk: '#8A2418', text: 'easyQ: We missed you at Counter 2. Rejoin in one tap: easyq.in/t/a31' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

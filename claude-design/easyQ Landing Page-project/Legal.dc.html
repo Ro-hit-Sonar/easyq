@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Privacy policy</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#F2F2F2}a{color:#0B0D12}</style>
+</helmet>
+<div style="font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12; background: #F2F2F2">
+  <dc-import name="SiteNav" active="none" hint-size="100%,96px"></dc-import>
+
+  <section style="padding: 56px 44px 120px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+    <nav aria-label="Legal" style="flex: 1 1 240px; max-width: 300px; display: flex; flex-direction: column; gap: 6px">
+      <span style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #FFFFFF; font-size: 15px; font-weight: 600; margin-bottom: 16px">
+        <span style="flex-grow: 1; text-align: center; padding: 8px 0; border-radius: 999px; background: #CDF83C">Privacy</span>
+        <span style="flex-grow: 1; text-align: center; padding: 8px 0">Terms</span>
+      </span>
+      <sc-for list="{{ sections }}" as="s" hint-placeholder-count="6">
+        <a href="#{{ s.id }}" style="padding: 8px 12px; border-radius: 12px; font-size: 15px; text-decoration: none; color: #3A3E46">{{ s.title }}</a>
+      </sc-for>
+    </nav>
+
+    <article style="flex: 999 1 560px; min-width: 0; max-width: 760px; padding: 44px; border-radius: 32px; background: #FFFFFF; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <h1 style="margin: 0; font-size: 48px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em">Privacy policy</h1>
+        <span style="font-size: 15px; color: #4A4F5A">Last updated 26 November 2026</span>
+        <span style="display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #FFF1C7; color: #6B4A00; font-size: 14px; line-height: 1.4">Template text for layout. Replace with your final policy after legal review.</span>
+      </div>
+      <sc-for list="{{ sections }}" as="s" hint-placeholder-count="6">
+        <section id="{{ s.id }}" style="display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0; font-size: 24px; font-weight: 600">{{ s.title }}</h2>
+          <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #3A3E46">{{ s.body }}</p>
+        </section>
+      </sc-for>
+    </article>
+  </section>
+
+  <dc-import name="Footer" hint-size="100%,1402px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      sections: [
+        { id: 'collect', title: 'What we collect', body: 'When you join a queue we collect the name and phone number you enter, the service you chose and the times you joined, were called and were served.' },
+        { id: 'use', title: 'How we use it', body: 'Only to run the queue: to send you updates about your turn, to show staff who is next, and to give the business anonymous reports about wait times.' },
+        { id: 'share', title: 'Who sees it', body: 'The business you queued with and their staff. Our SMS and WhatsApp providers receive your number only to deliver messages. We never sell your data.' },
+        { id: 'keep', title: 'How long we keep it', body: 'Ticket details are kept for 90 days for the business’s records, then removed or made anonymous.' },
+        { id: 'rights', title: 'Your choices', body: 'You can leave a queue at any time, opt out of WhatsApp, and ask us to delete your details by writing to privacy@easyq.in.' },
+        { id: 'contact', title: 'Contact', body: 'Questions about this policy go to privacy@easyq.in.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
