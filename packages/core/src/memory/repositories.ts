@@ -21,6 +21,7 @@ import type {
   TicketRepository,
 } from "../ports"
 import { notFound } from "../errors"
+import { nextToCall } from "../rules/staff"
 
 const clone = <T>(value: T): T => structuredClone(value)
 
@@ -126,12 +127,23 @@ export class InMemoryTicketRepository implements TicketRepository {
       .map(clone)
   }
 
+  /** Last number handed out per `queueId|serviceDay`, like the queue_day_counters table. */
+  private readonly lastNumbers = new Map<string, number>()
+
+  /** Reserves the next number: never reused, never below a ticket already in the store. */
   async nextNumber(queueId: string, serviceDay: string) {
-    let max = 0
+    const key = `${queueId}|${serviceDay}`
+    let max = this.lastNumbers.get(key) ?? 0
     for (const t of this.rows.values()) {
       if (t.queueId === queueId && t.serviceDay === serviceDay && t.number > max) max = t.number
     }
+    this.lastNumbers.set(key, max + 1)
     return max + 1
+  }
+
+  async claimNext(queueId: string, patch: TicketPatch) {
+    const head = nextToCall(await this.listWaiting(queueId))
+    return head ? this.update(head.id, patch) : null
   }
 
   async create(record: TicketRecord) {
@@ -255,7 +267,7 @@ export class InMemoryFeedbackRepository implements FeedbackRepository {
   }
 }
 
-/** Fresh, empty in-memory repositories. Used by tests and, until session 5, by the app. */
+/** Fresh, empty in-memory repositories. Used by tests and by the app when no DATABASE_URL is set. */
 export function createInMemoryRepositories(): Repositories {
   return {
     businesses: new InMemoryBusinessRepository(),

@@ -10,7 +10,11 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
-    "lint": "turbo run lint"
+    "lint": "turbo run lint",
+    "db:migrate": "pnpm --filter @easyq/db db:migrate",
+    "db:deploy": "pnpm --filter @easyq/db db:deploy",
+    "db:seed": "pnpm --filter @easyq/db db:seed",
+    "db:generate": "pnpm --filter @easyq/db db:generate"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

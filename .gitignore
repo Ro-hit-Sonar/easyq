@@ -31,3 +31,6 @@ next-env.d.ts
 
 # turbo
 .turbo
+
+# Prisma client, generated on install (prisma generate)
+packages/db/src/generated/

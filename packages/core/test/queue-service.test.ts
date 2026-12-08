@@ -92,8 +92,7 @@ describe("QueueService", () => {
     await services.tickets.join(a.id, { name: "Ben" })
     await repos.queues.update(b.id, { isOpen: false })
     const biz = (await repos.businesses.findById("biz-1"))!
-    biz.settings.openingHours = [{ day: 3, open: "09:00", close: "17:00" }]
-    await repos.businesses.create(biz)
+    await repos.businesses.update(biz.id, { settings: { ...biz.settings, openingHours: [{ day: 3, open: "09:00", close: "17:00" }] } })
 
     const venue = await services.queues.getVenue("biz-1")
     expect(venue).toMatchObject({ slug: "biz-1", name: "Business biz-1", isOpen: true, waitingCount: 2 })

@@ -6,7 +6,7 @@ import { toPublicTicket, toTicket } from "../mappers"
 import type { BusinessRecord, CounterRecord, QueueRecord, TicketRecord } from "../ports"
 import { serviceDay } from "../time"
 import { canRejoin } from "../rules/customer"
-import { canMoveBack, moveBackJoinedAt, nextToCall } from "../rules/staff"
+import { canMoveBack, moveBackJoinedAt } from "../rules/staff"
 import type { ServiceDeps } from "./deps"
 import { loadSnapshot } from "./snapshot"
 
@@ -115,15 +115,14 @@ export class TicketService {
       this.assertCanCall(counter)
       if (!counter.queueIds.includes(queue.id)) throw conflict(`${counter.name} does not serve ${queue.name}`)
     }
-    const next = nextToCall(await this.deps.repos.tickets.listWaiting(queue.id))
-    if (!next) return null
-    const updated = await this.deps.repos.tickets.update(next.id, {
+    const updated = await this.deps.repos.tickets.claimNext(queue.id, {
       status: "called",
       calledAt: this.deps.clock.now(),
       checkedInAt: null,
       counterId: input.counterId ?? null,
     })
-    this.deps.logger.info("ticket.called", { ticketId: next.id, queueId, counterId: input.counterId ?? null })
+    if (!updated) return null
+    this.deps.logger.info("ticket.called", { ticketId: updated.id, queueId, counterId: input.counterId ?? null })
     return toTicket(updated, queue)
   }
 

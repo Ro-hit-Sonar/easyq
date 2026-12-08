@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest"
-import { createServices, silentLogger } from "@easyq/core"
-import { createInMemoryRepositories, DEMO_BUSINESS_ID, DEMO_TICKET_TOKENS, seedInMemoryDemo } from "../src"
+import { createServices, type Repositories, silentLogger } from "@easyq/core"
+import { createInMemoryRepositories, DEMO_BUSINESS_ID, DEMO_TICKET_TOKENS, seedDemo } from "../src"
 
-describe("seedInMemoryDemo", () => {
+// In the db test project a factory on globalThis gives emptied Postgres repositories instead.
+const freshRepos = async (): Promise<Repositories> =>
+  (globalThis as { __easyqTestRepos?: () => Promise<Repositories> }).__easyqTestRepos?.() ?? createInMemoryRepositories()
+
+describe("seedDemo", () => {
   it("creates the demo queues once, reachable by their old ids as slugs", async () => {
-    const repos = createInMemoryRepositories()
+    const repos = await freshRepos()
     const services = createServices(repos, { logger: silentLogger })
-    await seedInMemoryDemo(repos, services)
-    await seedInMemoryDemo(repos, services)
+    await seedDemo(repos, services)
+    await seedDemo(repos, services)
 
     const actor = { userId: "x", businessId: DEMO_BUSINESS_ID, role: "owner" as const }
     const queues = await services.queues.list(actor)
@@ -20,9 +24,9 @@ describe("seedInMemoryDemo", () => {
   })
 
   it("has a ticket for each after-the-call screen and a venue page", async () => {
-    const repos = createInMemoryRepositories()
+    const repos = await freshRepos()
     const services = createServices(repos, { logger: silentLogger })
-    await seedInMemoryDemo(repos, services)
+    await seedDemo(repos, services)
     const stage = async (token: string) => (await services.tickets.getByToken(token)).stage
     expect(await stage(DEMO_TICKET_TOKENS.served)).toBe("served")
     expect(await stage(DEMO_TICKET_TOKENS.missed)).toBe("missed")
@@ -33,9 +37,9 @@ describe("seedInMemoryDemo", () => {
   })
 
   it("has three counters staff can pick", async () => {
-    const repos = createInMemoryRepositories()
+    const repos = await freshRepos()
     const services = createServices(repos, { logger: silentLogger })
-    await seedInMemoryDemo(repos, services)
+    await seedDemo(repos, services)
     const actor = { userId: "x", businessId: DEMO_BUSINESS_ID, role: "staff" as const }
     expect((await services.counters.list(actor)).map((c) => c.name)).toEqual(["Counter 1", "Counter 2", "Counter 3"])
   })
