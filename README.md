@@ -79,3 +79,31 @@ lib/
 ## Author
 
 Built by [Rohit Sonar](https://github.com/Ro-hit-Sonar).
+
+## Design assets
+
+The marketing page is built from the design export in `Full website-html/`
+(a visual-design-tool mockup — reference only, not part of the build).
+
+| Path | Used by |
+|---|---|
+| `public/hero-queue.jpg` | Homepage hero, CTA band, login artwork, 404 |
+| `public/app-phone.png` | The hand-held phone in "Built for every screen" |
+| `public/easyq-video/easyQ promo.mp4` | The 45s film in the panel after "Meet easyQ" |
+| `public/easyq-video/poster.jpg` | Its poster frame (extracted at 0:08) |
+
+`.photo-hero` in `app/globals.css` layers the photo over a CSS gradient of the
+same scene, so the page still renders if the image is missing. The film is
+`preload="none"` and only starts fetching when its panel scrolls into view —
+it is ~26MB, so it must never load on first paint; only the 33KB poster is
+fetched up front. `components/marketing/intro-video.tsx` carries its own
+transport (play/pause, seek, volume, fullscreen) and the chapter marks, whose
+timestamps were read off the actual footage. Every other mockup (phones,
+ticket cards, counter boards, the dashboard) is styled markup in
+`components/marketing/device-mocks.tsx`, not an image.
+
+## Layout
+
+The design is authored on a 1440px canvas. Marketing sections use the `.shell`
+utility (`app/globals.css`) so backgrounds stay full-bleed while content holds
+that measure — without it the page stretches edge to edge on a wide monitor.

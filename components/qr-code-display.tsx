@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react"
 import QRCode from "qrcode"
-import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Download, ExternalLink } from "lucide-react"
 
@@ -20,7 +19,7 @@ export function QRCodeDisplay({ queueId }: QRCodeDisplayProps) {
         width: 200,
         margin: 2,
         color: {
-          dark: "#1f2937",
+          dark: "#0B0D12",
           light: "#ffffff",
         },
       })
@@ -41,23 +40,33 @@ export function QRCodeDisplay({ queueId }: QRCodeDisplayProps) {
   }
 
   return (
-    <Card className="p-4 bg-white">
-      <div className="text-center space-y-4">
-        <canvas ref={canvasRef} className="mx-auto border rounded-lg" />
-        <div className="space-y-2">
-          <p className="text-sm text-gray-600 break-all">{queueUrl}</p>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <Button size="sm" variant="outline" onClick={downloadQR} className="flex items-center space-x-1">
-              <Download className="w-4 h-4" />
-              <span>Download</span>
-            </Button>
-            <Button size="sm" variant="outline" onClick={openQueue} className="flex items-center space-x-1">
-              <ExternalLink className="w-4 h-4" />
-              <span>Open Queue</span>
-            </Button>
-          </div>
-        </div>
+    <div className="rounded-card bg-white p-5">
+      <p className="text-caption text-slate">Join from your phone</p>
+      <canvas
+        ref={canvasRef}
+        className="mx-auto mt-4 rounded-field border border-mist"
+      />
+      <p className="mt-4 break-all text-caption text-slate">{queueUrl}</p>
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <Button
+          variant="tertiary"
+          size="sm36"
+          onClick={downloadQR}
+          className="flex-1"
+        >
+          <Download className="h-4 w-4" />
+          Download
+        </Button>
+        <Button
+          variant="tertiary"
+          size="sm36"
+          onClick={openQueue}
+          className="flex-1"
+        >
+          <ExternalLink className="h-4 w-4" />
+          Open queue
+        </Button>
       </div>
-    </Card>
+    </div>
   )
 }

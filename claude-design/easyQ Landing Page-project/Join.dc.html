@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Join the queue</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#F2F2F2}a{color:#0B0D12}</style>
+</helmet>
+<div style="font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12; background: #F2F2F2; min-height: 100vh; box-sizing: border-box; padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 20px">
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 40px">
+    <a href="Scan.dc.html" aria-label="Back" style="width: 40px; height: 40px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0D12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <span style="font-size: 14px; color: #4A4F5A">City Clinic</span>
+  </header>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -0.01em">Join the queue</h1>
+    <span style="font-size: 15px; color: #4A4F5A">General consultation</span>
+  </div>
+
+  <label style="display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 14px; font-weight: 600">Your name</span>
+    <span style="display: flex; align-items: center; height: 54px; padding: 0 16px; border-radius: 14px; background: #FFFFFF; border: 2px solid #3D4BC4; font-size: 16px">Aarav Kapoor</span>
+  </label>
+
+  <label style="display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 14px; font-weight: 600">Phone number</span>
+    <span style="display: flex; align-items: center; height: 54px; border-radius: 14px; background: #FFFFFF; overflow: hidden">
+      <span style="height: 100%; padding: 0 14px; display: flex; align-items: center; gap: 6px; background: #E9E9E9; font-size: 16px; font-weight: 500">+91<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4A4F5A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span>
+      <span style="padding: 0 14px; font-size: 16px">98765 43210</span>
+    </span>
+    <span style="font-size: 13px; color: #4A4F5A">Your ticket and updates come to this number.</span>
+  </label>
+
+  <div style="display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 16px; border-radius: 14px; background: #FFFFFF; font-size: 16px">
+    Also notify me on WhatsApp
+    <span style="width: 44px; height: 26px; border-radius: 999px; background: #0B0D12; display: flex; align-items: center; justify-content: flex-end; padding: 3px; box-sizing: border-box" role="switch" aria-checked="true" aria-label="WhatsApp updates"><span style="width: 20px; height: 20px; border-radius: 999px; background: #CDF83C"></span></span>
+  </div>
+
+  <span style="display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: 16px; background: #DADDF7; color: #1E2A8A; font-size: 14px; line-height: 1.4">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E2A8A" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+    You’ll be 13th in line, about 18 minutes from now.
+  </span>
+
+  <div style="margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 12px">
+    <a href="Ticket.dc.html" style="width: 100%; display: flex; align-items: center; justify-content: center; height: 56px; background: #CDF83C; border-radius: 999px; font-size: 17px; font-weight: 600; text-decoration: none">Get my ticket</a>
+    <span style="font-size: 13px; color: #4A4F5A; text-align: center">By joining you agree to easyQ’s <a href="#" style="color: #0B0D12">Terms</a>.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

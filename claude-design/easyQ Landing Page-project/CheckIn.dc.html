@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Checked in</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#F2F2F2}a{color:#0B0D12}</style>
+</helmet>
+<div style="font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12; background: #F2F2F2; min-height: 100vh; box-sizing: border-box; padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 16px">
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 40px">
+    <span style="display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; letter-spacing: -0.03em">
+      <svg width="26" height="26" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="12.5" stroke="#0B0D12" stroke-width="3.4"></circle><path d="M26.5 26.5L34 34" stroke="#0B0D12" stroke-width="3.4" stroke-linecap="round"></path><circle cx="18" cy="18" r="4" fill="#CDF83C"></circle></svg>
+      easyQ
+    </span>
+    <span style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #E6F7B8; color: #3B4A00; font-size: 13px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 999px; background: #3B4A00"></span>Checked in</span>
+  </header>
+
+  <div style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 24px 0 8px">
+    <span style="width: 72px; height: 72px; border-radius: 999px; background: #E6F7B8; display: flex; align-items: center; justify-content: center"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#3B4A00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+    <h1 style="margin: 0; font-size: 32px; line-height: 1.15; font-weight: 500; letter-spacing: -0.01em">You’re checked in</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 1.45; color: #4A4F5A; max-width: 300px">Counter 2 is ready for you. Show this screen to the staff.</p>
+  </div>
+
+  <div style="border-radius: 28px; background: #FFFFFF; display: flex; flex-direction: column; overflow: hidden">
+    <div style="padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 6px">
+      <span style="font-size: 14px; color: #4A4F5A">Ticket</span>
+      <span style="font-size: 80px; line-height: 0.95; font-weight: 600; letter-spacing: -0.03em">A-31</span>
+      <span style="font-size: 15px; color: #4A4F5A">Aarav Kapoor · General consultation</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px dashed #D4D4D4">
+      <span style="padding: 14px 22px; display: flex; flex-direction: column; gap: 2px; border-right: 1px dashed #D4D4D4"><span style="font-size: 12px; color: #4A4F5A">Counter</span><span style="font-size: 18px; font-weight: 600">Counter 2</span></span>
+      <span style="padding: 14px 22px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #4A4F5A">Checked in</span><span style="font-size: 18px; font-weight: 600">10:42 am</span></span>
+    </div>
+  </div>
+
+  <div style="margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 12px">
+    <a href="Feedback.dc.html" style="width: 100%; display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 999px; background: #0B0D12; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none">All done</a>
+    <span style="font-size: 13px; color: #4A4F5A; text-align: center">Wrong counter? Ask any staff member to transfer you.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

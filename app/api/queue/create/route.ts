@@ -29,10 +29,10 @@ export async function POST(request: NextRequest) {
     // Return the queue with proper serialization
     const serializedQueue = {
       ...queue,
-      createdAt: queue.createdAt.toISOString(),
+      createdAt: new Date(queue.createdAt).toISOString(),
       customers: queue.customers.map((customer) => ({
         ...customer,
-        joinedAt: customer.joinedAt.toISOString(),
+        joinedAt: new Date(customer.joinedAt).toISOString(),
       })),
     }
 

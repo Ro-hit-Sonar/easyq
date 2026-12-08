@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Admin</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F2F2F2}
+a{color:#0B0D12}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #3D4BC4;outline-offset:2px}
+@media (max-width:760px){
+.ad-stack{grid-template-columns:minmax(0,1fr) !important}
+.ad-two{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+.ad-wrap{flex-wrap:wrap !important}
+.ad-top{flex-direction:column !important;align-items:stretch !important}
+.ad-top > *{justify-content:space-between}
+nav[aria-label="Admin"]{max-width:100%;overflow-x:auto;flex-shrink:0}
+h1{font-size:30px !important}
+}
+</style>
+</helmet>
+<div style="font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12; background: #F2F2F2; min-height: 100vh; box-sizing: border-box; padding: 20px 28px 40px; display: flex; flex-direction: column; gap: 28px">
+
+  <header class="ad-top" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px 0 12px; border-radius: 999px; background: #FFFFFF; font-size: 19px; font-weight: 600; letter-spacing: -0.03em">
+        <svg width="26" height="26" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="12.5" stroke="#0B0D12" stroke-width="3.4"></circle><path d="M26.5 26.5L34 34" stroke="#0B0D12" stroke-width="3.4" stroke-linecap="round"></path><circle cx="18" cy="18" r="4" fill="#CDF83C"></circle></svg>
+        easyQ
+      </span>
+      <span style="display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px 0 8px; border-radius: 999px; background: #FFFFFF; font-size: 15px; font-weight: 600">
+        <span style="width: 32px; height: 32px; border-radius: 999px; background: #3D4BC4; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">CC</span>
+        City Clinic
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A4F5A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+      </span>
+    </div>
+    <nav aria-label="Admin" style="display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 6px; border-radius: 999px; background: #FFFFFF">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+        <button type="button" aria-current="{{ t.current }}" onClick="{{ t.go }}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: {{ t.bg }}; color: #0B0D12; font-size: 15px; font-weight: 500">{{ t.label }}</button>
+      </sc-for>
+    </nav>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <a href="Counter.dc.html" style="display: flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 999px; background: #0B0D12; color: #FFFFFF; font-size: 15px; font-weight: 600; text-decoration: none">Open counter</a>
+      <span style="width: 48px; height: 48px; border-radius: 999px; background: #CDF83C; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center" role="img" aria-label="Signed in as Neha">NA</span>
+    </div>
+  </header>
+
+  <sc-if value="{{ isOverview }}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+        <h1 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em">Today at City Clinic</h1>
+        <span style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #FFFFFF; font-size: 14px">
+          <span style="padding: 7px 16px; border-radius: 999px; background: #1E2026; color: #FFFFFF">Today</span>
+          <span style="padding: 7px 16px">Week</span>
+          <span style="padding: 7px 16px">Month</span>
+        </span>
+      </div>
+      <div class="ad-two" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{ kpis }}" as="k" hint-placeholder-count="4">
+          <div style="padding: 18px 20px; border-radius: 22px; background: #FFFFFF; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 14px; color: #4A4F5A">{{ k.label }}</span>
+            <span style="font-size: 32px; font-weight: 600; letter-spacing: -0.01em">{{ k.value }}</span>
+            <span style="font-size: 13px; color: {{ k.deltaInk }}">{{ k.delta }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div class="ad-stack" style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px">
+        <div style="height: 340px; box-sizing: border-box; padding: 22px 24px; border-radius: 28px; background: #FFFFFF; display: flex; flex-direction: column; gap: 16px">
+          <span style="font-size: 18px; font-weight: 600">Customers per hour</span>
+          <div style="flex-grow: 1; display: flex; align-items: flex-end; gap: 10px; border-bottom: 1px solid #ECECEC" aria-hidden="true">
+            <sc-for list="{{ hours }}" as="h" hint-placeholder-count="10">
+              <span style="flex-grow: 1; height: {{ h.h }}; border-radius: 6px 6px 0 0; background: {{ h.c }}"></span>
+            </sc-for>
+          </div>
+          <span style="display: flex; justify-content: space-between; font-size: 12px; color: #4A4F5A"><span>8 am</span><span>10 am</span><span>12 pm</span><span>2 pm</span><span>4 pm</span><span>6 pm</span></span>
+        </div>
+        <div style="height: 340px; box-sizing: border-box; padding: 22px 24px; border-radius: 28px; background: #1E2026; color: #FFFFFF; display: flex; flex-direction: column; gap: 12px">
+          <span style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 18px; font-weight: 600">Live now</span><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #CDF83C"><span style="width: 8px; height: 8px; border-radius: 999px; background: #CDF83C"></span>Updating</span></span>
+          <sc-for list="{{ live }}" as="l" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: #2A2D35">
+              <span style="font-size: 15px; font-weight: 600; flex-grow: 1">{{ l.name }}</span>
+              <span style="font-size: 13px; color: #B9BDC7">{{ l.detail }}</span>
+              <span style="padding: 3px 10px; border-radius: 999px; background: {{ l.bg }}; color: {{ l.ink }}; font-size: 12px; font-weight: 600">{{ l.status }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div class="ad-stack" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <div class="ad-wrap" style="padding: 22px 24px; border-radius: 28px; background: #FFFFFF; display: flex; gap: 28px; align-items: center">
+          <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; color: #4A4F5A">Customer rating</span><span style="font-size: 48px; font-weight: 600; letter-spacing: -0.02em">4.6</span><span style="font-size: 13px; color: #4A4F5A">from 212 ratings this week</span></span>
+          <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{ tags }}" as="g" hint-placeholder-count="4">
+              <span style="display: flex; align-items: center; gap: 10px; font-size: 13px"><span style="width: 110px">{{ g.label }}</span><span style="flex-grow: 1; height: 8px; border-radius: 999px; background: #F2F2F2; overflow: hidden"><span style="display: block; width: {{ g.w }}; height: 100%; border-radius: 999px; background: {{ g.c }}"></span></span><span style="width: 30px; text-align: right; color: #4A4F5A">{{ g.n }}</span></span>
+            </sc-for>
+          </div>
+        </div>
+        <div style="padding: 22px 24px; border-radius: 28px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px">
+          <span style="display: flex; justify-content: space-between"><span style="font-size: 18px; font-weight: 600">Wait time vs your target</span><span style="font-size: 14px; color: #4A4F5A">Target 10 min</span></span>
+          <span style="position: relative; height: 14px; border-radius: 999px; background: #F2F2F2" aria-hidden="true"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 60%; border-radius: 999px; background: #CDF83C"></span><span style="position: absolute; left: 100%; top: -6px; bottom: -6px; width: 2px; margin-left: -2px; background: #0B0D12"></span></span>
+          <span style="font-size: 15px">Average wait is <strong>6 min</strong>, well under target. Peak at 11 am reached 12 min.</span>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isQueues }}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+        <h1 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em">Queues</h1>
+        <span style="display: flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 999px; background: #CDF83C; font-size: 15px; font-weight: 600">+ New queue</span>
+      </div>
+      <div style="border-radius: 28px; background: #FFFFFF; overflow-x: auto">
+        <div style="min-width: 760px">
+          <div style="display: grid; grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)) 120px; gap: 12px; padding: 16px 24px; font-size: 13px; color: #4A4F5A; border-bottom: 1px solid #ECECEC"><span>Service</span><span>Waiting</span><span>Avg wait</span><span>Served today</span><span>Counters</span><span>Status</span></div>
+          <sc-for list="{{ queues }}" as="q" hint-placeholder-count="3">
+            <div style="display: grid; grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)) 120px; gap: 12px; align-items: center; padding: 16px 24px; border-bottom: 1px solid #F2F2F2; font-size: 15px">
+              <span style="display: flex; align-items: center; gap: 12px"><span style="width: 34px; height: 34px; border-radius: 10px; background: #1E2026; color: #CDF83C; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ q.letter }}</span><span style="font-weight: 600">{{ q.name }}</span></span>
+              <span>{{ q.waiting }}</span><span>{{ q.avg }}</span><span>{{ q.served }}</span><span>{{ q.counters }}</span>
+              <span style="display: flex; align-items: center; gap: 8px"><span style="width: 40px; height: 24px; border-radius: 999px; background: {{ q.toggleBg }}; display: flex; justify-content: {{ q.knobSide }}; align-items: center; padding: 3px; box-sizing: border-box"><span style="width: 18px; height: 18px; border-radius: 999px; background: {{ q.knob }}"></span></span>{{ q.state }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <h2 style="margin: 12px 0 0; font-size: 24px; font-weight: 500">Counters</h2>
+      <div class="ad-two" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{ counters }}" as="c" hint-placeholder-count="4">
+          <div style="padding: 18px 20px; border-radius: 22px; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+            <span style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 17px; font-weight: 600">{{ c.name }}</span><span style="padding: 3px 10px; border-radius: 999px; background: {{ c.bg }}; color: {{ c.ink }}; font-size: 12px; font-weight: 600">{{ c.status }}</span></span>
+            <span style="font-size: 14px; color: #4A4F5A">{{ c.staff }}</span>
+            <span style="font-size: 13px">Serves {{ c.serves }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isStaff }}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+        <h1 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em">Staff</h1>
+        <span style="display: flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 999px; background: #CDF83C; font-size: 15px; font-weight: 600">+ Invite staff</span>
+      </div>
+      <div style="border-radius: 28px; background: #FFFFFF; overflow-x: auto">
+        <div style="min-width: 760px">
+          <div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.8fr) repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px 24px; font-size: 13px; color: #4A4F5A; border-bottom: 1px solid #ECECEC"><span>Name</span><span>Email</span><span>Role</span><span>Counter</span><span>Status</span><span>Last active</span></div>
+          <sc-for list="{{ staff }}" as="p" hint-placeholder-count="5">
+            <div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.8fr) repeat(4, minmax(0, 1fr)); gap: 12px; align-items: center; padding: 14px 24px; border-bottom: 1px solid #F2F2F2; font-size: 15px">
+              <span style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border-radius: 999px; background: {{ p.avBg }}; color: {{ p.avInk }}; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ p.initials }}</span><span style="font-weight: 600">{{ p.name }}</span></span>
+              <span style="color: #4A4F5A; overflow: hidden; text-overflow: ellipsis">{{ p.email }}</span>
+              <span>{{ p.role }}</span><span>{{ p.counter }}</span>
+              <span><span style="padding: 3px 10px; border-radius: 999px; background: {{ p.bg }}; color: {{ p.ink }}; font-size: 12px; font-weight: 600">{{ p.status }}</span></span>
+              <span style="color: #4A4F5A">{{ p.last }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em">Settings</h1>
+      <div class="ad-stack" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start">
+        <div style="padding: 24px; border-radius: 28px; background: #FFFFFF; display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0 0 8px; font-size: 20px; font-weight: 600">Queue rules</h2>
+          <sc-for list="{{ rules }}" as="r" hint-placeholder-count="4">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid #F2F2F2">
+              <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{ r.label }}</span><span style="font-size: 13px; color: #4A4F5A">{{ r.help }}</span></span>
+              <span style="flex-shrink: 0; padding: 8px 14px; border-radius: 12px; background: #F2F2F2; font-size: 15px; font-weight: 600">{{ r.value }}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="padding: 24px; border-radius: 28px; background: #FFFFFF; display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0 0 8px; font-size: 20px; font-weight: 600">Notifications</h2>
+          <sc-for list="{{ notifs }}" as="n" hint-placeholder-count="4">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid #F2F2F2">
+              <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{ n.label }}</span><span style="font-size: 13px; color: #4A4F5A">{{ n.help }}</span></span>
+              <span style="flex-shrink: 0; width: 44px; height: 26px; border-radius: 999px; background: {{ n.bg }}; display: flex; justify-content: {{ n.side }}; align-items: center; padding: 3px; box-sizing: border-box" role="switch" aria-checked="{{ n.on }}" aria-label="{{ n.label }}"><span style="width: 20px; height: 20px; border-radius: 999px; background: {{ n.knob }}"></span></span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="padding: 24px; border-radius: 28px; background: #FFFFFF; display: flex; flex-direction: column; gap: 12px">
+          <h2 style="margin: 0; font-size: 20px; font-weight: 600">Join page</h2>
+          <label style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 600">Welcome message</span><span style="padding: 14px 16px; border-radius: 14px; background: #F4F4F4; font-size: 15px; line-height: 1.4">Welcome to City Clinic. Please keep your phone with you, we’ll text you when it’s your turn.</span></label>
+          <label style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 600">Join link</span><span style="display: flex; align-items: center; justify-content: space-between; height: 50px; padding: 0 8px 0 16px; border-radius: 14px; background: #F4F4F4; font-size: 15px">easyq.in/cityclinic<span style="padding: 6px 12px; border-radius: 10px; background: #FFFFFF; font-size: 13px; font-weight: 600">Copy</span></span></label>
+        </div>
+        <div style="padding: 24px; border-radius: 28px; background: #FFFFFF; display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0 0 8px; font-size: 20px; font-weight: 600">Opening hours</h2>
+          <sc-for list="{{ openHours }}" as="o" hint-placeholder-count="7">
+            <div style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid #F2F2F2; font-size: 15px"><span style="font-weight: 600">{{ o.day }}</span><span style="color: {{ o.ink }}">{{ o.time }}</span></div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ isBilling }}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h1 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 400; letter-spacing: -0.02em">Plan and billing</h1>
+      <div class="ad-stack" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px">
+        <div style="padding: 26px; border-radius: 28px; background: #1E2026; color: #FFFFFF; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 14px; color: #B9BDC7">Current plan</span>
+          <span style="font-size: 40px; font-weight: 600; letter-spacing: -0.02em">Growth</span>
+          <span style="font-size: 17px">₹2,499 per month · renews 1 Dec 2026</span>
+          <span style="margin-top: 8px; display: flex; gap: 8px"><span style="height: 44px; padding: 0 18px; border-radius: 999px; background: #CDF83C; color: #0B0D12; font-size: 15px; font-weight: 600; display: flex; align-items: center">Change plan</span><span style="height: 44px; padding: 0 18px; border-radius: 999px; background: #2E3139; font-size: 15px; font-weight: 600; display: flex; align-items: center">Payment method</span></span>
+        </div>
+        <div style="padding: 26px; border-radius: 28px; background: #FFFFFF; display: flex; flex-direction: column; gap: 16px">
+          <span style="font-size: 18px; font-weight: 600">Usage this month</span>
+          <sc-for list="{{ usage }}" as="u" hint-placeholder-count="3">
+            <span style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 600">{{ u.label }}</span><span style="color: #4A4F5A">{{ u.text }}</span></span><span style="height: 10px; border-radius: 999px; background: #F2F2F2; overflow: hidden"><span style="display: block; width: {{ u.w }}; height: 100%; border-radius: 999px; background: {{ u.c }}"></span></span></span>
+          </sc-for>
+        </div>
+      </div>
+      <div class="ad-stack" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{ plans }}" as="pl" hint-placeholder-count="3">
+          <div style="padding: 24px; border-radius: 28px; background: #FFFFFF; border: 2px solid {{ pl.border }}; display: flex; flex-direction: column; gap: 10px">
+            <span style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 20px; font-weight: 600">{{ pl.name }}</span><span style="padding: 3px 10px; border-radius: 999px; background: {{ pl.tagBg }}; font-size: 12px; font-weight: 600">{{ pl.tag }}</span></span>
+            <span style="font-size: 28px; font-weight: 600">{{ pl.price }}</span>
+            <span style="font-size: 14px; line-height: 1.5; color: #3A3E46">{{ pl.features }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startTab":{"editor":"enum","default":"overview","options":["overview","queues","staff","settings","billing"]},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const keys = ['overview', 'queues', 'staff', 'settings', 'billing'];
+    const names = ['Overview', 'Queues', 'Staff', 'Settings', 'Billing'];
+    const tab = (this.state && this.state.tab) || this.props.startTab || 'overview';
+    const pill = (label) => ({
+      Open: ['#E6F7B8', '#3B4A00'], Serving: ['#CDF83C', '#0B0D12'], Paused: ['#E4E4E4', '#3A3E46'],
+      Offline: ['#E4E4E4', '#3A3E46'], Active: ['#E6F7B8', '#3B4A00'], Invited: ['#DADDF7', '#1E2A8A'],
+      Busy: ['#FFF1C7', '#6B4A00'], Quiet: ['#DADDF7', '#1E2A8A']
+    })[label] || ['#E4E4E4', '#3A3E46'];
+    const toggle = (on) => ({ toggleBg: on ? '#0B0D12' : '#E4E4E4', knob: on ? '#CDF83C' : '#FFFFFF', knobSide: on ? 'flex-end' : 'flex-start' });
+    return {
+      isOverview: tab === 'overview', isQueues: tab === 'queues', isStaff: tab === 'staff', isSettings: tab === 'settings', isBilling: tab === 'billing',
+      tabs: keys.map((k, i) => ({ label: names[i], current: k === tab ? 'page' : 'false', bg: k === tab ? '#CDF83C' : 'transparent', go: () => this.setState({ tab: k }) })),
+      kpis: [
+        { label: 'Served today', value: '132', delta: '+18 vs last Thursday', deltaInk: '#3B4A00' },
+        { label: 'Average wait', value: '6 min', delta: '2 min faster', deltaInk: '#3B4A00' },
+        { label: 'No-shows', value: '3%', delta: '4 tickets', deltaInk: '#4A4F5A' },
+        { label: 'Waiting now', value: '14', delta: 'Across 3 queues', deltaInk: '#4A4F5A' }
+      ],
+      hours: [18, 42, 70, 100, 86, 58, 64, 80, 52, 28].map((v) => ({ h: v + '%', c: v >= 80 ? '#3D4BC4' : (v >= 55 ? '#8F98E3' : '#C3C8F1') })),
+      live: [
+        { name: 'Counter 1', detail: 'A-28 · Priya', status: 'Serving' },
+        { name: 'Counter 2', detail: 'A-29 · Arjun', status: 'Serving' },
+        { name: 'Counter 3', detail: 'Pharmacy', status: 'Paused' },
+        { name: 'Lab tests', detail: '4 waiting', status: 'Busy' }
+      ].map((l) => Object.assign(l, { bg: pill(l.status)[0], ink: pill(l.status)[1] })),
+      tags: [
+        { label: 'Short wait', n: 96, w: '90%', c: '#CDF83C' },
+        { label: 'Clear updates', n: 81, w: '76%', c: '#CDF83C' },
+        { label: 'Friendly staff', n: 64, w: '60%', c: '#CDF83C' },
+        { label: 'Took too long', n: 12, w: '12%', c: '#F2A99E' }
+      ],
+      queues: [
+        Object.assign({ letter: 'A', name: 'General consultation', waiting: 9, avg: '8 min', served: 74, counters: '1, 2', state: 'Open' }, toggle(true)),
+        Object.assign({ letter: 'B', name: 'Lab tests', waiting: 4, avg: '5 min', served: 38, counters: '1', state: 'Open' }, toggle(true)),
+        Object.assign({ letter: 'C', name: 'Pharmacy', waiting: 1, avg: '3 min', served: 20, counters: '3', state: 'Closed' }, toggle(false))
+      ],
+      counters: [
+        { name: 'Counter 1', status: 'Serving', staff: 'Priya Rao', serves: 'A, B' },
+        { name: 'Counter 2', status: 'Serving', staff: 'Arjun Mehta', serves: 'A' },
+        { name: 'Counter 3', status: 'Paused', staff: 'Sara Khan', serves: 'C' },
+        { name: 'Counter 4', status: 'Offline', staff: 'No one assigned', serves: 'A, B, C' }
+      ].map((c) => Object.assign(c, { bg: pill(c.status)[0], ink: pill(c.status)[1] })),
+      staff: [
+        { initials: 'NA', name: 'Neha Arora', email: 'neha@cityclinic.in', role: 'Owner', counter: '–', status: 'Active', last: 'Now' },
+        { initials: 'PR', name: 'Priya Rao', email: 'priya@cityclinic.in', role: 'Counter staff', counter: 'Counter 1', status: 'Active', last: 'Now' },
+        { initials: 'AM', name: 'Arjun Mehta', email: 'arjun@cityclinic.in', role: 'Manager', counter: 'Counter 2', status: 'Active', last: '5 min ago' },
+        { initials: 'SK', name: 'Sara Khan', email: 'sara@cityclinic.in', role: 'Counter staff', counter: 'Counter 3', status: 'Active', last: '20 min ago' },
+        { initials: 'VG', name: 'Vikram Gill', email: 'vikram@cityclinic.in', role: 'Counter staff', counter: '–', status: 'Invited', last: 'Not yet' }
+      ].map((p, i) => Object.assign(p, { bg: pill(p.status)[0], ink: pill(p.status)[1], avBg: ['#CDF83C', '#3D4BC4', '#1E2026', '#DADDF7', '#E4E4E4'][i], avInk: ['#0B0D12', '#FFFFFF', '#FFFFFF', '#1E2A8A', '#3A3E46'][i] })),
+      rules: [
+        { label: 'Hold time when called', help: 'How long we wait before calling the next person', value: '3 min' },
+        { label: 'Send “almost your turn”', help: 'When the customer reaches this position', value: '2nd in line' },
+        { label: 'Let customers move back', help: 'Swap places if they need more time', value: 'Up to 3 places' },
+        { label: 'Max people per queue', help: 'Joining closes when the queue is full', value: '60' }
+      ],
+      notifs: [
+        { label: 'SMS', help: 'Ticket, almost your turn, your turn', on: true },
+        { label: 'WhatsApp', help: 'If the customer opts in', on: true },
+        { label: 'Email receipts', help: 'Visit summary after being served', on: false },
+        { label: 'Sound on counter screen', help: 'Chime when a customer checks in', on: true }
+      ].map((n) => Object.assign(n, { bg: n.on ? '#0B0D12' : '#E4E4E4', knob: n.on ? '#CDF83C' : '#FFFFFF', side: n.on ? 'flex-end' : 'flex-start' })),
+      openHours: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d) => ({ day: d, time: d === 'Sunday' ? 'Closed' : '9:00 am to 6:00 pm', ink: d === 'Sunday' ? '#8A2418' : '#0B0D12' })),
+      usage: [
+        { label: 'SMS sent', text: '1,240 of 2,000', w: '62%', c: '#3D4BC4' },
+        { label: 'Queues', text: '3 of 5', w: '60%', c: '#3D4BC4' },
+        { label: 'Counters', text: '4 of 10', w: '40%', c: '#3D4BC4' }
+      ],
+      plans: [
+        { name: 'Starter', tag: 'Free', tagBg: '#F2F2F2', price: '₹0', features: '1 queue · 1 counter · 100 SMS a month · easyQ branding', border: '#FFFFFF' },
+        { name: 'Growth', tag: 'Current', tagBg: '#CDF83C', price: '₹2,499 / mo', features: '5 queues · 10 counters · 2,000 SMS · WhatsApp · reports', border: '#0B0D12' },
+        { name: 'Business', tag: 'Talk to us', tagBg: '#F2F2F2', price: 'Custom', features: 'Many locations · unlimited counters · display screens · priority support', border: '#FFFFFF' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

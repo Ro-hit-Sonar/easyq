@@ -2,9 +2,9 @@ import { type NextRequest, NextResponse } from "next/server"
 import { QueueStore } from "@/lib/queue-store"
 
 // DELETE /api/queue/[id]/delete - Delete entire queue
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const queueId = params.id
+    const { id: queueId } = await params;
     const result = QueueStore.deleteQueue(queueId)
 
     if (!result.success) {

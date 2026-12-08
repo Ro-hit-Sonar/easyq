@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Almost your turn</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#F2F2F2}a{color:#0B0D12}</style>
+</helmet>
+<div style="font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12; background: #F2F2F2; min-height: 100vh; box-sizing: border-box; padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+  <header style="display: flex; align-items: center; justify-content: space-between; height: 40px">
+    <span style="display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; letter-spacing: -0.03em">
+      <svg width="26" height="26" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="12.5" stroke="#0B0D12" stroke-width="3.4"></circle><path d="M26.5 26.5L34 34" stroke="#0B0D12" stroke-width="3.4" stroke-linecap="round"></path><circle cx="18" cy="18" r="4" fill="#CDF83C"></circle></svg>
+      easyQ
+    </span>
+    <span style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #FFF1C7; color: #6B4A00; font-size: 13px; font-weight: 600"><span style="width: 7px; height: 7px; border-radius: 999px; background: #6B4A00"></span>Almost</span>
+  </header>
+
+  <div style="padding: 26px 22px; border-radius: 28px; background: #FFF1C7; display: flex; flex-direction: column; gap: 14px">
+    <span style="width: 52px; height: 52px; border-radius: 999px; background: #0B0D12; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+    <h1 style="margin: 0; font-size: 34px; line-height: 1.1; font-weight: 500; letter-spacing: -0.02em">Almost your turn</h1>
+    <p style="margin: 0; font-size: 17px; line-height: 1.45; color: #3D2B00">You’re 2nd in line. Please head back to City Clinic, Ground floor.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+    <div style="padding: 14px 16px; border-radius: 18px; background: #1E2026; color: #FFFFFF; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 13px; color: #B9BDC7">Your ticket</span>
+      <span style="font-size: 28px; font-weight: 600">A-31</span>
+    </div>
+    <div style="padding: 14px 16px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 13px; color: #4A4F5A">About</span>
+      <span style="font-size: 28px; font-weight: 600">2 min</span>
+    </div>
+  </div>
+
+  <div style="padding: 18px 20px; border-radius: 22px; background: #FFFFFF; display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 16px; font-weight: 600">1 person ahead of you</span>
+    <span style="display: flex; gap: 6px" aria-hidden="true">
+      <span style="flex-grow: 1; height: 8px; border-radius: 999px; background: #0B0D12"></span>
+      <span style="flex-grow: 1; height: 8px; border-radius: 999px; background: #CDF83C"></span>
+    </span>
+    <span style="font-size: 14px; color: #4A4F5A">Now serving A-29 at Counter 1</span>
+  </div>
+
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+    <a href="#" style="display: flex; align-items: center; justify-content: center; height: 56px; border-radius: 999px; background: #CDF83C; font-size: 17px; font-weight: 600; text-decoration: none">I’m on my way</a>
+    <a href="#" style="display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 999px; background: #FFFFFF; font-size: 16px; font-weight: 600; text-decoration: none">Need more time? Move back 3 places</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

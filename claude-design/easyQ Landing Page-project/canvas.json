@@ -1,0 +1,414 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 832,
+      "title": "01 Hero",
+      "expand": "fill"
+    },
+    {
+      "file": "Intro.dc.html",
+      "x": 0,
+      "y": 952,
+      "w": 1440,
+      "h": 1200,
+      "title": "02 Intro",
+      "expand": "fill"
+    },
+    {
+      "file": "Bento.dc.html",
+      "x": 0,
+      "y": 2272,
+      "w": 1440,
+      "h": 1280,
+      "title": "03 Bento",
+      "expand": "fill"
+    },
+    {
+      "file": "Showcase.dc.html",
+      "x": 0,
+      "y": 3672,
+      "w": 1440,
+      "h": 2450,
+      "title": "04 App & Website",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Footer.dc.html",
+      "x": 0,
+      "y": 6242,
+      "w": 1440,
+      "h": 1402,
+      "title": "05 Footer",
+      "expand": "fill"
+    },
+    {
+      "file": "Website.dc.html",
+      "x": 0,
+      "y": 8044,
+      "w": 1440,
+      "h": 7232,
+      "title": "Full website",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "DesignSystem.dc.html",
+      "x": 1640,
+      "y": 0,
+      "w": 1440,
+      "h": 3300,
+      "title": "Design system",
+      "expand": "fill"
+    },
+    {
+      "file": "Logo.dc.html",
+      "x": 1640,
+      "y": 3420,
+      "w": 1440,
+      "h": 1120,
+      "title": "Logo",
+      "expand": "fill"
+    },
+    {
+      "file": "Scan.dc.html",
+      "x": 3280,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Flow 1 · After QR scan",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Join.dc.html",
+      "x": 3750,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Flow 2 · Join the queue",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Ticket.dc.html",
+      "x": 4220,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Flow 3 · Your ticket",
+      "expand": "fill"
+    },
+    {
+      "file": "AlmostTurn.dc.html",
+      "x": 4690,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Flow 4 · Almost your turn",
+      "expand": "fill"
+    },
+    {
+      "file": "YourTurn.dc.html",
+      "x": 5160,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Flow 5 · It’s your turn",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "CheckIn.dc.html",
+      "x": 5630,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Flow 6 · Checked in",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Missed.dc.html",
+      "x": 6100,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Flow 7 · Missed turn",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Feedback.dc.html",
+      "x": 6570,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "Flow 8 · Feedback",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Counter.dc.html",
+      "x": 3280,
+      "y": 1164,
+      "w": 1440,
+      "h": 900,
+      "title": "Counter · Ready (prototype)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "CounterServing.dc.html",
+      "x": 4840,
+      "y": 1164,
+      "w": 1440,
+      "h": 900,
+      "title": "Counter · Serving",
+      "expand": "fill"
+    },
+    {
+      "file": "CounterTransfer.dc.html",
+      "x": 6400,
+      "y": 1164,
+      "w": 1440,
+      "h": 900,
+      "title": "Counter · Transfer",
+      "expand": "fill"
+    },
+    {
+      "file": "CounterPaused.dc.html",
+      "x": 7960,
+      "y": 1164,
+      "w": 1440,
+      "h": 900,
+      "title": "Counter · Paused",
+      "expand": "fill"
+    },
+    {
+      "file": "Onboarding.dc.html",
+      "x": 3280,
+      "y": 2264,
+      "w": 1440,
+      "h": 900,
+      "title": "Setup 1 · Account (prototype)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "OnboardingBusiness.dc.html",
+      "x": 4840,
+      "y": 2264,
+      "w": 1440,
+      "h": 900,
+      "title": "Setup 2 · Your business",
+      "expand": "fill"
+    },
+    {
+      "file": "OnboardingQueues.dc.html",
+      "x": 6400,
+      "y": 2264,
+      "w": 1440,
+      "h": 900,
+      "title": "Setup 3 · Services and counters",
+      "expand": "fill"
+    },
+    {
+      "file": "OnboardingStaff.dc.html",
+      "x": 7960,
+      "y": 2264,
+      "w": 1440,
+      "h": 900,
+      "title": "Setup 4 · Invite team",
+      "expand": "fill"
+    },
+    {
+      "file": "OnboardingLive.dc.html",
+      "x": 9520,
+      "y": 2264,
+      "w": 1440,
+      "h": 900,
+      "title": "Setup 5 · Live + QR poster",
+      "expand": "fill"
+    },
+    {
+      "file": "Admin.dc.html",
+      "x": 3280,
+      "y": 3364,
+      "w": 1440,
+      "h": 1100,
+      "title": "Admin · Overview (prototype)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "AdminQueues.dc.html",
+      "x": 4840,
+      "y": 3364,
+      "w": 1440,
+      "h": 1100,
+      "title": "Admin · Queues",
+      "expand": "fill"
+    },
+    {
+      "file": "AdminStaff.dc.html",
+      "x": 6400,
+      "y": 3364,
+      "w": 1440,
+      "h": 1100,
+      "title": "Admin · Staff",
+      "expand": "fill"
+    },
+    {
+      "file": "AdminSettings.dc.html",
+      "x": 7960,
+      "y": 3364,
+      "w": 1440,
+      "h": 1100,
+      "title": "Admin · Settings",
+      "expand": "fill"
+    },
+    {
+      "file": "AdminBilling.dc.html",
+      "x": 9520,
+      "y": 3364,
+      "w": 1440,
+      "h": 1100,
+      "title": "Admin · Billing",
+      "expand": "fill"
+    },
+    {
+      "file": "Display.dc.html",
+      "x": 3280,
+      "y": 4664,
+      "w": 1920,
+      "h": 1080,
+      "title": "Customer display · TV 1920×1080",
+      "expand": "fill"
+    },
+    {
+      "file": "Printables.dc.html",
+      "x": 5400,
+      "y": 4664,
+      "w": 1440,
+      "h": 1000,
+      "title": "Printables",
+      "expand": "fill"
+    },
+    {
+      "file": "Notifications.dc.html",
+      "x": 6960,
+      "y": 4664,
+      "w": 1440,
+      "h": 1150,
+      "title": "Notifications",
+      "expand": "fill"
+    },
+    {
+      "file": "Pricing.dc.html",
+      "x": 3280,
+      "y": 6014,
+      "w": 1440,
+      "h": 3000,
+      "title": "Page · Pricing",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "UseCases.dc.html",
+      "x": 4840,
+      "y": 6014,
+      "w": 1440,
+      "h": 2900,
+      "title": "Page · Use cases",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Contact.dc.html",
+      "x": 6400,
+      "y": 6014,
+      "w": 1440,
+      "h": 2400,
+      "title": "Page · Book a demo",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Legal.dc.html",
+      "x": 7960,
+      "y": 6014,
+      "w": 1440,
+      "h": 2700,
+      "title": "Page · Privacy and terms",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Login.dc.html",
+      "x": 9520,
+      "y": 6014,
+      "w": 1440,
+      "h": 900,
+      "title": "Page · Log in",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "NotFound.dc.html",
+      "x": 9520,
+      "y": 7034,
+      "w": 1440,
+      "h": 900,
+      "title": "Page · 404",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "SiteNav.dc.html",
+      "x": 9520,
+      "y": 8054,
+      "w": 1440,
+      "h": 96,
+      "title": "Component · Site nav",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "States.dc.html",
+      "x": 3280,
+      "y": 9214,
+      "w": 1440,
+      "h": 1600,
+      "title": "Empty, loading and error states",
+      "expand": "fill"
+    },
+    {
+      "file": "CounterTablet.dc.html",
+      "x": 4840,
+      "y": 9214,
+      "w": 1024,
+      "h": 768,
+      "title": "Counter · tablet 1024",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "AdminMobile.dc.html",
+      "x": 5984,
+      "y": 9214,
+      "w": 390,
+      "h": 1900,
+      "title": "Admin · phone 390",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

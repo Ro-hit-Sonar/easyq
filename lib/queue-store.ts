@@ -40,10 +40,10 @@ export const QueueStore = {
     // Serialize dates to strings for API responses
     return {
       ...queue,
-      createdAt: queue.createdAt.toISOString(),
+      createdAt: new Date(queue.createdAt).toISOString(),
       customers: queue.customers.map((customer) => ({
         ...customer,
-        joinedAt: customer.joinedAt.toISOString(),
+        joinedAt: new Date(customer.joinedAt).toISOString(),
       })),
     }
   },
@@ -162,10 +162,10 @@ export const QueueStore = {
 
     return queues.map((queue) => ({
       ...queue,
-      createdAt: typeof queue.createdAt === "string" ? queue.createdAt : queue.createdAt.toISOString(),
+      createdAt: typeof queue.createdAt === "string" ? queue.createdAt : new Date(queue.createdAt).toISOString(),
       customers: queue.customers.map((customer) => ({
         ...customer,
-        joinedAt: typeof customer.joinedAt === "string" ? customer.joinedAt : customer.joinedAt.toISOString(),
+        joinedAt: typeof customer.joinedAt === "string" ? customer.joinedAt : new Date(customer.joinedAt).toISOString(),
       })),
     }))
   },

@@ -4,10 +4,10 @@ import { QueueStore } from "@/lib/queue-store";
 // DELETE /api/queue/[id]/remove - Remove customer from queue
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const queueId = params.id;
+    const { id: queueId } = await params;
     const { customerId } = await request.json();
 
     if (!customerId) {

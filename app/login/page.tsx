@@ -3,19 +3,15 @@
 import type React from "react";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { InfoBanner } from "@/components/ui/queue-progress";
+import { EasyQLogo } from "@/components/easyq-logo";
 import { useToast } from "@/hooks/use-toast";
-import { Eye, EyeOff, Building2 } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -35,8 +31,8 @@ export default function LoginPage() {
     // Hardcoded credentials check
     if (email === "owner@queue.com" && password === "admin123") {
       toast({
-        title: "Login Successful",
-        description: "Welcome back to EasyQ!",
+        title: "Login successful",
+        description: "Welcome back to easyQ!",
       });
       router.push("/dashboard");
     } else {
@@ -51,57 +47,48 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 via-white to-purple-50 p-4">
-      <div className="w-full max-w-md">
-        {/* Logo/Brand Section */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl mb-4">
-            <Building2 className="w-8 h-8 text-white" />
+    <div className="min-h-screen bg-surface p-4 text-ink sm:p-6">
+      <div className="mx-auto grid min-h-[calc(100vh-2rem)] max-w-[1400px] overflow-hidden rounded-panel bg-white lg:grid-cols-2">
+        {/* ------------------------------------------------------- Form */}
+        <div className="flex flex-col justify-between p-6 sm:p-10">
+          <div className="flex items-center justify-between">
+            <EasyQLogo markClassName="h-5 w-5" />
+            <Link
+              href="/"
+              className="flex items-center gap-1.5 text-caption text-slate transition-colors hover:text-ink"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to home
+            </Link>
           </div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-            EasyQ
-          </h1>
-          <p className="text-gray-600 mt-2">Digital Queue Management</p>
-        </div>
 
-        {/* Login Card */}
-        <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-          <CardHeader className="space-y-1 pb-6">
-            <CardTitle className="text-2xl font-bold text-center text-gray-900">
-              Business Owner Login
-            </CardTitle>
-            <CardDescription className="text-center text-gray-600">
-              Enter your credentials to access your dashboard
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleLogin} className="space-y-6">
-              <div className="space-y-2">
-                <Label
-                  htmlFor="email"
-                  className="text-sm font-medium text-gray-700"
-                >
-                  Email Address
+          <div className="mx-auto w-full max-w-sm py-12">
+            <h1 className="text-h2">Welcome back</h1>
+            <p className="mt-2 text-body text-slate">
+              Sign in to run your queues.
+            </p>
+
+            <form onSubmit={handleLogin} className="mt-8 space-y-5">
+              <div>
+                <Label htmlFor="email" className="text-label">
+                  Email
                 </Label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder=" email"
+                  placeholder="owner@queue.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="h-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                  className="mt-2 h-11 rounded-field border-mist bg-white"
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label
-                  htmlFor="password"
-                  className="text-sm font-medium text-gray-700"
-                >
+              <div>
+                <Label htmlFor="password" className="text-label">
                   Password
                 </Label>
-                <div className="relative">
+                <div className="relative mt-2">
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
@@ -109,17 +96,18 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="h-12 pr-12 border-gray-200 focus:border-blue-500 focus:ring-blue-500"
+                    className="h-11 rounded-field border-mist bg-white pr-11"
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword((shown) => !shown)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate transition-colors hover:text-ink"
                   >
                     {showPassword ? (
-                      <EyeOff className="w-5 h-5" />
+                      <EyeOff className="h-4 w-4" />
                     ) : (
-                      <Eye className="w-5 h-5" />
+                      <Eye className="h-4 w-4" />
                     )}
                   </button>
                 </div>
@@ -127,27 +115,37 @@ export default function LoginPage() {
 
               <Button
                 type="submit"
+                variant="primary"
+                size="md44"
                 disabled={isLoading}
-                className="w-full h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold rounded-lg transition-all duration-200 transform hover:scale-[1.02] disabled:scale-100"
+                className="w-full"
               >
-                {isLoading ? (
-                  <div className="flex items-center space-x-2">
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Signing in...</span>
-                  </div>
-                ) : (
-                  "Login to Dashboard"
-                )}
+                {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+                Log in
               </Button>
             </form>
 
-            {/* Demo Credentials */}
-          </CardContent>
-        </Card>
+            <InfoBanner className="mt-6">
+              Demo sign-in: <strong>owner@queue.com</strong> / {" "}
+              <strong>admin123</strong>. This is a front-end demo, not real
+              authentication.
+            </InfoBanner>
+          </div>
 
-        {/* Footer */}
-        <div className="text-center mt-8 text-sm text-gray-500">
-          <p>© 2024 EasyQ. All rights reserved.</p>
+          <p className="text-caption text-slate">
+            Just here to join a line? Scan the QR code at the counter instead.
+          </p>
+        </div>
+
+        {/* ------------------------------------------------------ Artwork */}
+        <div className="photo-hero photo-scrim relative hidden min-h-[520px] lg:block">
+          <div className="absolute bottom-8 left-8 right-8 z-10 rounded-card bg-white/95 p-5 backdrop-blur">
+            <p className="text-caption text-slate">Now serving</p>
+            <p className="text-h2">A-27</p>
+            <p className="mt-1 text-caption text-slate">
+              City Clinic · General consultation
+            </p>
+          </div>
         </div>
       </div>
     </div>

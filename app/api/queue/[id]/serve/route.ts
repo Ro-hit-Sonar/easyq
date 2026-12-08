@@ -4,10 +4,10 @@ import { QueueStore } from "@/lib/queue-store";
 // POST /api/queue/[id]/serve - Mark customer as served
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const queueId = params.id;
+    const { id: queueId } = await params;
     const { customerId } = await request.json();
 
     if (!customerId) {

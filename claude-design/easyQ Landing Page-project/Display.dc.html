@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Customer display</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#0B0D12}</style>
+</helmet>
+<div style="font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #FFFFFF; background: #0B0D12; min-height: 100vh; box-sizing: border-box; padding: 48px 56px; display: flex; flex-direction: column; gap: 36px">
+  <header style="display: flex; justify-content: space-between; align-items: center">
+    <span style="display: flex; align-items: center; gap: 16px">
+      <svg width="52" height="52" viewBox="0 0 40 40" fill="none" aria-hidden="true"><circle cx="18" cy="18" r="12.5" stroke="#FFFFFF" stroke-width="3"></circle><path d="M26.5 26.5L34 34" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"></path><circle cx="18" cy="18" r="4" fill="#CDF83C"></circle></svg>
+      <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 40px; font-weight: 600; letter-spacing: -0.02em">City Clinic</span><span style="font-size: 22px; color: #B9BDC7">General consultation · Lab tests · Pharmacy</span></span>
+    </span>
+    <span style="font-size: 56px; font-weight: 500; letter-spacing: -0.02em">10:42</span>
+  </header>
+
+  <div style="flex-grow: 1; display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 28px">
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <span style="font-size: 28px; font-weight: 600; color: #B9BDC7">Now serving</span>
+      <div style="flex-grow: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+        <div style="border-radius: 36px; background: #CDF83C; color: #0B0D12; padding: 36px; display: flex; flex-direction: column; gap: 14px">
+          <span style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 34px; font-weight: 600">Counter 2</span><span style="padding: 8px 18px; border-radius: 999px; background: #0B0D12; color: #CDF83C; font-size: 20px; font-weight: 600">Just called</span></span>
+          <span style="margin-top: auto; font-size: 190px; line-height: 0.85; font-weight: 600; letter-spacing: -0.05em">A-31</span>
+          <span style="font-size: 26px">General consultation</span>
+        </div>
+        <div style="border-radius: 36px; background: #1E2026; padding: 36px; display: flex; flex-direction: column; gap: 14px">
+          <span style="font-size: 34px; font-weight: 600">Counter 1</span>
+          <span style="margin-top: auto; font-size: 150px; line-height: 0.85; font-weight: 600; letter-spacing: -0.05em; color: #CDF83C">B-12</span>
+          <span style="font-size: 26px; color: #B9BDC7">Lab tests</span>
+        </div>
+        <div style="border-radius: 36px; background: #1E2026; padding: 36px; display: flex; flex-direction: column; gap: 14px">
+          <span style="font-size: 34px; font-weight: 600">Counter 3</span>
+          <span style="margin-top: auto; font-size: 150px; line-height: 0.85; font-weight: 600; letter-spacing: -0.05em; color: #CDF83C">C-07</span>
+          <span style="font-size: 26px; color: #B9BDC7">Pharmacy</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <span style="font-size: 28px; font-weight: 600; color: #B9BDC7">Up next</span>
+      <div style="border-radius: 36px; background: #1E2026; padding: 16px 28px; display: flex; flex-direction: column">
+        <sc-for list="{{ next }}" as="n" hint-placeholder-count="5">
+          <span style="display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #2E3139; font-size: 40px; font-weight: 600"><span>{{ n.id }}</span><span style="font-size: 22px; font-weight: 500; color: #B9BDC7">{{ n.svc }}</span></span>
+        </sc-for>
+      </div>
+      <div style="flex-grow: 1; border-radius: 36px; background: #FFFFFF; color: #0B0D12; padding: 28px; display: flex; align-items: center; gap: 24px">
+        <div style="width: 170px; flex-shrink: 0" role="img" aria-label="QR code to join the queue">
+          <div style="display: grid; grid-template-columns: repeat(21, minmax(0, 1fr)); aspect-ratio: 1 / 1">
+            <sc-for list="{{ qr }}" as="q" hint-placeholder-count="441"><span style="background: {{ q.bg }}"></span></sc-for>
+          </div>
+        </div>
+        <span style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.01em">Join from your phone</span><span style="font-size: 20px; color: #4A4F5A">Scan or visit easyq.in/cityclinic</span></span>
+      </div>
+    </div>
+  </div>
+
+  <footer style="display: flex; justify-content: space-between; align-items: center; height: 72px; padding: 0 32px; border-radius: 999px; background: #1E2026; font-size: 24px">
+    <span>Please have your ticket number ready when called.</span>
+    <span style="color: #CDF83C; font-weight: 600">Average wait today: 6 min</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const qr = [];
+    for (let y = 0; y < 21; y++) for (let x = 0; x < 21; x++) {
+      const box = (fx, fy) => x >= fx && x < fx + 7 && y >= fy && y < fy + 7;
+      const f = box(0, 0) ? [0, 0] : box(14, 0) ? [14, 0] : box(0, 14) ? [0, 14] : null;
+      let on;
+      if (f) { const dx = x - f[0], dy = y - f[1]; on = dx === 0 || dy === 0 || dx === 6 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4); }
+      else on = ((x * 7 + y * 13 + x * y * 3) % 5) < 2;
+      qr.push({ bg: on ? '#0B0D12' : '#FFFFFF' });
+    }
+    return {
+      qr: qr,
+      next: [
+        { id: 'A-32', svc: 'Consultation' },
+        { id: 'B-13', svc: 'Lab tests' },
+        { id: 'A-33', svc: 'Consultation' },
+        { id: 'C-08', svc: 'Pharmacy' },
+        { id: 'A-34', svc: 'Consultation' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

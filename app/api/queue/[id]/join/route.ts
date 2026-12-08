@@ -4,10 +4,10 @@ import { QueueStore } from "@/lib/queue-store";
 // POST /api/queue/[id]/join - Add customer to queue
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const queueId = params.id;
+    const { id: queueId } = await params;
     const { name } = await request.json();
 
     if (!name) {

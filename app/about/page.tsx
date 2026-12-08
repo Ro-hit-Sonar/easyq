@@ -1,356 +1,268 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import Link from "next/link";
 import {
-  Building2,
-  ArrowLeft,
-  QrCode,
-  Users,
-  Clock,
   BarChart3,
+  Clock,
+  QrCode,
   Shield,
+  Users,
   Zap,
 } from "lucide-react";
-import Link from "next/link";
+
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
+import { Button } from "@/components/ui/button";
+
+const features = [
+  {
+    icon: QrCode,
+    title: "QR code integration",
+    description:
+      "Customers join queues instantly by scanning QR codes. No app downloads required.",
+  },
+  {
+    icon: Users,
+    title: "Real-time management",
+    description:
+      "Monitor and manage your queues in real-time with live updates and notifications.",
+  },
+  {
+    icon: Clock,
+    title: "Reduce wait times",
+    description:
+      "Eliminate physical queues and reduce customer wait times by up to 70%.",
+  },
+  {
+    icon: BarChart3,
+    title: "Analytics dashboard",
+    description:
+      "Track queue performance, customer flow, and optimize your service delivery.",
+  },
+  {
+    icon: Shield,
+    title: "Secure & reliable",
+    description:
+      "Enterprise-grade security with 99.9% uptime guarantee for your business.",
+  },
+  {
+    icon: Zap,
+    title: "Instant setup",
+    description:
+      "Get started in minutes. No complex setup or technical knowledge required.",
+  },
+];
+
+const problems = [
+  {
+    emoji: "⏳",
+    title: "Long wait times",
+    body: "No clear idea of how long you'll be waiting",
+  },
+  {
+    emoji: "😖",
+    title: "No visibility",
+    body: "Unclear position in line creates anxiety",
+  },
+  {
+    emoji: "📣",
+    title: "Chaotic system",
+    body: "Names shouted, numbers skipped, confusion",
+  },
+];
+
+const steps = [
+  {
+    title: "Business creates a queue and gets a QR code",
+    body: "Simple setup in seconds",
+  },
+  {
+    title: "Customers scan the QR and join digitally",
+    body: "No app downloads required",
+  },
+  {
+    title: "Real-time position tracking",
+    body: "No need to ask or guess",
+  },
+  {
+    title: "Clean dashboard management",
+    body: "Mark served or remove customers easily",
+  },
+];
+
+const fadeUp = (delay: number) => ({
+  initial: { opacity: 0, y: 24 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.2 },
+  transition: { duration: 0.6, delay },
+});
 
 export default function AboutPage() {
-  const features = [
-    {
-      icon: QrCode,
-      title: "QR Code Integration",
-      description:
-        "Customers join queues instantly by scanning QR codes. No app downloads required.",
-    },
-    {
-      icon: Users,
-      title: "Real-time Management",
-      description:
-        "Monitor and manage your queues in real-time with live updates and notifications.",
-    },
-    {
-      icon: Clock,
-      title: "Reduce Wait Times",
-      description:
-        "Eliminate physical queues and reduce customer wait times by up to 70%.",
-    },
-    {
-      icon: BarChart3,
-      title: "Analytics Dashboard",
-      description:
-        "Track queue performance, customer flow, and optimize your service delivery.",
-    },
-    {
-      icon: Shield,
-      title: "Secure & Reliable",
-      description:
-        "Enterprise-grade security with 99.9% uptime guarantee for your business.",
-    },
-    {
-      icon: Zap,
-      title: "Instant Setup",
-      description:
-        "Get started in minutes. No complex setup or technical knowledge required.",
-    },
-  ];
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-blue-50">
-      {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            {/* Logo */}
-            <Link href="/" className="flex items-center space-x-3 group">
-              <div className="w-10 h-10 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
-                <Building2 className="w-6 h-6 text-white" />
-              </div>
-              <span className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                EasyQ
-              </span>
-            </Link>
+    <div className="min-h-screen bg-surface text-ink">
+      <SiteHeader tone="solid" />
 
-            {/* Navigation Links */}
-            <div className="flex items-center space-x-6">
-              <Link
-                href="/"
-                className="text-gray-600 hover:text-gray-900 font-medium transition-colors duration-200 flex items-center"
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Home
-              </Link>
-              <Link href="/login">
-                <Button
-                  variant="outline"
-                  className="border-gray-300 hover:border-blue-500 hover:text-blue-600 transition-all duration-200"
-                >
-                  Login
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <main className="pt-24 pb-16">
-        {/* Hero Section */}
+      <main className="shell px-5 pb-20 pt-8 sm:px-8">
+        {/* ------------------------------------------------------- Hero */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-16"
+          transition={{ duration: 0.7 }}
+          className="max-w-3xl"
         >
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-            👋 About This{" "}
-            <span className="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              Project
-            </span>
+          <span className="inline-flex rounded-full bg-lime px-3 py-1 text-caption font-semibold text-ink">
+            About this project
+          </span>
+          <h1 className="mt-5 text-[2.5rem] font-medium leading-[1.1] tracking-tight sm:text-[3.5rem]">
+            Rethinking a small, everyday frustration.
           </h1>
-          <p className="text-xl sm:text-2xl text-gray-600 max-w-3xl mx-auto leading-relaxed">
-            Hi, I'm Rohit Kumar, a software developer passionate about solving
-            real-world problems with code.
+          <p className="mt-5 text-body-lg text-slate">
+            Hi, I&apos;m Rohit Kumar, a software developer passionate about
+            solving real-world problems with code.
           </p>
         </motion.div>
 
-        {/* Story Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-20"
-        >
-          <Card className="bg-white/60 backdrop-blur-sm border-0 shadow-xl">
-            <CardContent className="p-8 sm:p-12">
-              <div className="max-w-4xl mx-auto">
-                <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6 text-center">
-                  The Story Behind EasyQ
-                </h2>
-                <div className="prose prose-lg max-w-none text-gray-700 space-y-6">
-                  <p className="text-lg leading-relaxed">
-                    I built Digital Queue as part of my{" "}
-                    <strong>"7 Days, 7 Projects"</strong> series on LinkedIn —
-                    an initiative where I challenged myself to build a new
-                    project every day using modern tools like Next.js and
-                    Vercel's v0.
-                  </p>
-                  <p className="text-lg leading-relaxed">
-                    This project wasn't just about shipping fast — it was about
-                    rethinking a small, everyday frustration that many of us
-                    face.
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Problem Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-20"
-        >
-          <div className="text-center mb-12">
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
-              💥 The Problem
-            </h2>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-              We've all been there — standing in long queues at a café, clinic,
-              or salon.
+        {/* ------------------------------------------------------ Story */}
+        <motion.section {...fadeUp(0.1)} className="mt-14 rounded-panel bg-white p-6 sm:p-10">
+          <h2 className="text-h2">The story behind easyQ</h2>
+          <div className="mt-5 max-w-3xl space-y-4 text-body-lg text-slate">
+            <p>
+              I built easyQ as part of my{" "}
+              <strong className="font-semibold text-ink">
+                &ldquo;7 Days, 7 Projects&rdquo;
+              </strong>{" "}
+              series on LinkedIn — an initiative where I challenged myself to
+              build a new project every day using modern tools like Next.js and
+              Vercel&apos;s v0.
+            </p>
+            <p>
+              This project wasn&apos;t just about shipping fast — it was about
+              rethinking a small, everyday frustration that many of us face.
             </p>
           </div>
+        </motion.section>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-            <Card className="bg-red-50 border-red-200 shadow-lg">
-              <CardContent className="p-6 text-center">
-                <div className="text-4xl mb-4">⏳</div>
-                <h3 className="font-semibold text-gray-900 mb-2">
-                  Long Wait Times
-                </h3>
-                <p className="text-gray-600 text-sm">
-                  No clear idea of how long you'll be waiting
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="bg-orange-50 border-orange-200 shadow-lg">
-              <CardContent className="p-6 text-center">
-                <div className="text-4xl mb-4">😖</div>
-                <h3 className="font-semibold text-gray-900 mb-2">
-                  No Visibility
-                </h3>
-                <p className="text-gray-600 text-sm">
-                  Unclear position in line creates anxiety
-                </p>
-              </CardContent>
-            </Card>
-            <Card className="bg-yellow-50 border-yellow-200 shadow-lg">
-              <CardContent className="p-6 text-center">
-                <div className="text-4xl mb-4">📣</div>
-                <h3 className="font-semibold text-gray-900 mb-2">
-                  Chaotic System
-                </h3>
-                <p className="text-gray-600 text-sm">
-                  Names shouted, numbers skipped, confusion
-                </p>
-              </CardContent>
-            </Card>
+        {/* ---------------------------------------------------- Problem */}
+        <motion.section {...fadeUp(0.15)} className="mt-14">
+          <h2 className="text-h2">The problem</h2>
+          <p className="mt-3 max-w-2xl text-body-lg text-slate">
+            We&apos;ve all been there — standing in long queues at a café,
+            clinic, or salon.
+          </p>
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {problems.map((problem) => (
+              <div key={problem.title} className="rounded-card bg-white p-6">
+                <div className="text-[2rem]">{problem.emoji}</div>
+                <h3 className="mt-3 text-h3">{problem.title}</h3>
+                <p className="mt-2 text-body text-slate">{problem.body}</p>
+              </div>
+            ))}
           </div>
-        </motion.div>
+        </motion.section>
 
-        {/* Solution Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.6 }}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-20"
-        >
-          <div className="text-center mb-12">
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
-              ✅ The Solution
-            </h2>
-            <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-              A lightweight, no-download-needed tool for smooth queue
-              management.
-            </p>
-          </div>
+        {/* --------------------------------------------------- Solution */}
+        <motion.section {...fadeUp(0.2)} className="mt-14">
+          <h2 className="text-h2">The solution</h2>
+          <p className="mt-3 max-w-2xl text-body-lg text-slate">
+            A lightweight, no-download-needed tool for smooth queue management.
+          </p>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center max-w-6xl mx-auto">
-            <div className="space-y-6">
-              <div className="flex items-start space-x-4">
-                <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
-                  1
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-1">
-                    Business creates queue & gets QR code
-                  </h3>
-                  <p className="text-gray-600 text-sm">
-                    Simple setup in seconds
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-4">
-                <div className="w-8 h-8 bg-gradient-to-r from-purple-600 to-pink-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
-                  2
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-1">
-                    Users scan QR & join digitally
-                  </h3>
-                  <p className="text-gray-600 text-sm">
-                    No app downloads required
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-4">
-                <div className="w-8 h-8 bg-gradient-to-r from-pink-600 to-red-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
-                  3
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-1">
-                    Real-time position tracking
-                  </h3>
-                  <p className="text-gray-600 text-sm">
-                    No need to ask or guess
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-start space-x-4">
-                <div className="w-8 h-8 bg-gradient-to-r from-green-600 to-emerald-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
-                  4
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900 mb-1">
-                    Clean dashboard management
-                  </h3>
-                  <p className="text-gray-600 text-sm">
-                    Mark served or remove customers easily
-                  </p>
-                </div>
-              </div>
-            </div>
-            <Card className="bg-gradient-to-br from-blue-50 to-purple-50 border-0 shadow-xl">
-              <CardContent className="p-8 text-center">
-                <div className="text-6xl mb-4">🚀</div>
-                <h3 className="text-xl font-bold text-gray-900 mb-4">
-                  Fast, Simple, Effective
-                </h3>
-                <p className="text-gray-600">
-                  No pen-paper mess. No clunky apps. Just scan, join, and get
-                  notified when it's your turn.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        </motion.div>
-
-        {/* What's Next Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.8 }}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-20"
-        >
-          <Card className="bg-gradient-to-r from-blue-600 to-purple-600 border-0 shadow-2xl">
-            <CardContent className="p-8 sm:p-12 text-center text-white">
-              <h2 className="text-3xl sm:text-4xl font-bold mb-6">
-                🚀 What's Next
-              </h2>
-              <p className="text-xl text-blue-100 mb-8 max-w-3xl mx-auto leading-relaxed">
-                The plan is to evolve Digital Queue into a{" "}
-                <strong>Progressive Web App (PWA)</strong> — accessible from any
-                device instantly, even offline.
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-                <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6">
-                  <h3 className="font-semibold mb-3">For Customers</h3>
-                  <p className="text-blue-100 text-sm">
-                    No app installs needed. Just scan any QR code and you're in
-                    the system instantly.
-                  </p>
-                </div>
-                <div className="bg-white/10 backdrop-blur-sm rounded-xl p-6">
-                  <h3 className="font-semibold mb-3">For Businesses</h3>
-                  <p className="text-blue-100 text-sm">
-                    Minimal setup with no hardware or software bloat. Works on
-                    any device.
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* CTA Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1 }}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center"
-        >
-          <Card className="bg-white/80 backdrop-blur-sm border-0 shadow-xl">
-            <CardContent className="p-8 sm:p-12">
-              <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-6">
-                Ready to Try It?
-              </h2>
-              <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
-                Experience the future of queue management. No sign-up required.
-              </p>
-              <Link href="/login">
-                <Button
-                  size="lg"
-                  className="h-14 px-8 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg"
+          <div className="mt-6 grid items-start gap-5 lg:grid-cols-2">
+            <ol className="space-y-3">
+              {steps.map((step, index) => (
+                <li
+                  key={step.title}
+                  className="flex items-start gap-4 rounded-card bg-white p-5"
                 >
-                  Try EasyQ Now
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-        </motion.div>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-lime text-label text-ink">
+                    {index + 1}
+                  </span>
+                  <span>
+                    <span className="block text-label">{step.title}</span>
+                    <span className="mt-1 block text-body text-slate">
+                      {step.body}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+
+            <div className="rounded-panel bg-ink p-8 text-white sm:p-10">
+              <h3 className="text-h2 text-white">Fast, simple, effective</h3>
+              <p className="mt-4 text-body-lg text-white/70">
+                No pen-and-paper mess. No clunky apps. Just scan, join, and get
+                notified when it&apos;s your turn.
+              </p>
+            </div>
+          </div>
+        </motion.section>
+
+        {/* --------------------------------------------------- Features */}
+        <motion.section {...fadeUp(0.25)} className="mt-14">
+          <h2 className="text-h2">What it does</h2>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((feature) => (
+              <div key={feature.title} className="rounded-card bg-white p-6">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-lime">
+                  <feature.icon className="h-5 w-5 text-ink" />
+                </span>
+                <h3 className="mt-4 text-h3">{feature.title}</h3>
+                <p className="mt-2 text-body text-slate">
+                  {feature.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </motion.section>
+
+        {/* ------------------------------------------------ What's next */}
+        <motion.section
+          {...fadeUp(0.3)}
+          className="mt-14 rounded-panel bg-indigo-100 p-6 sm:p-10"
+        >
+          <h2 className="text-h2">What&apos;s next</h2>
+          <p className="mt-4 max-w-3xl text-body-lg text-slate">
+            The plan is to evolve easyQ into a{" "}
+            <strong className="font-semibold text-ink">
+              Progressive Web App
+            </strong>{" "}
+            — accessible from any device instantly, even offline.
+          </p>
+          <div className="mt-6 grid gap-4 md:grid-cols-2">
+            <div className="rounded-card bg-white p-6">
+              <h3 className="text-h3">For customers</h3>
+              <p className="mt-2 text-body text-slate">
+                No app installs needed. Just scan any QR code and you&apos;re in
+                the system instantly.
+              </p>
+            </div>
+            <div className="rounded-card bg-white p-6">
+              <h3 className="text-h3">For businesses</h3>
+              <p className="mt-2 text-body text-slate">
+                Minimal setup with no hardware or software bloat. Works on any
+                device.
+              </p>
+            </div>
+          </div>
+        </motion.section>
+
+        {/* --------------------------------------------------------- CTA */}
+        <motion.section
+          {...fadeUp(0.35)}
+          className="mt-14 rounded-panel bg-white p-8 text-center sm:p-14"
+        >
+          <h2 className="text-h2">Ready to try it?</h2>
+          <p className="mx-auto mt-3 max-w-xl text-body-lg text-slate">
+            Experience the future of queue management. No sign-up required.
+          </p>
+          <Button asChild variant="primary" size="md44" className="mt-8">
+            <Link href="/dashboard">Try easyQ now</Link>
+          </Button>
+        </motion.section>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

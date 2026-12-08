@@ -2,9 +2,9 @@ import { type NextRequest, NextResponse } from "next/server"
 import { QueueStore } from "@/lib/queue-store"
 
 // GET /api/queue/[id] - Get queue data
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const queueId = params.id
+    const { id: queueId } = await params;
     console.log(`API: Getting queue ${queueId}`) // Debug log
 
     // Debug: List all available queues

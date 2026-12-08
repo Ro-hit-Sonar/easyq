@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
+import { Urbanist } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
 
+const urbanist = Urbanist({
+  subsets: ["latin"],
+  variable: "--font-urbanist",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "EasyQ",
-  description: "Created by Rohit Kumar",
+  title: "easyQ — Your place in line, without the line.",
+  description:
+    "Queue management that respects everyone's time. Customers wait wherever they like, and your team serves them one by one.",
   generator: "dev",
-  icons: {
-    icon: [{ url: "/favicon.ico", sizes: "any" }],
-    apple: [{ url: "/favicon.ico", sizes: "any" }],
-  },
 };
 
 export default function RootLayout({
@@ -18,9 +23,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body>
+    <html lang="en" className={urbanist.variable}>
+      <body className="font-sans">
         {children}
+        <Toaster />
         <Analytics />
       </body>
     </html>

@@ -18,12 +18,26 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        // easyQ design-system buttons. The board's rule: one primary per
+        // screen, and lime always carries ink text — never white.
+        primary:
+          "rounded-full bg-lime text-ink hover:bg-lime/85 disabled:bg-mist disabled:text-slate",
+        secondaryPill:
+          "rounded-full bg-ink text-white hover:bg-graphite disabled:bg-mist disabled:text-slate",
+        tertiary:
+          "rounded-full border border-mist bg-white text-ink hover:bg-surface disabled:bg-mist disabled:text-slate",
+        textLink:
+          "text-ink underline underline-offset-4 hover:text-slate px-0 h-auto",
       },
       size: {
         default: "h-10 px-4 py-2",
         sm: "h-9 rounded-md px-3",
         lg: "h-11 rounded-md px-8",
         icon: "h-10 w-10",
+        // easyQ heights
+        md44: "h-11 px-6 text-label",
+        sm36: "h-9 px-4 text-label",
+        pillIcon: "h-11 w-11 rounded-full p-0",
       },
     },
     defaultVariants: {
