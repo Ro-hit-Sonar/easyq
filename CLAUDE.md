@@ -19,17 +19,21 @@ Never put logic in route handlers. A rule a screen needs goes into `packages/cor
 apps/web/              Next.js 16 app: pages, components, thin /api/v1 route handlers
   app/api/v1/…         one file per endpoint, each `route(endpoints.x, ({ services, input }) => …)`
   app/v/[slug]         customer venue page (service picker); /queue/[slug] join; /ticket/[token] every ticket state
+  app/counter, app/dashboard  staff screens: /counter (one counter, Counter frames) and the queues dashboard
   components/customer/ customer screens built from the Flow 1–8 and States frames
+  components/counter/  counter panels, Up next, transfer dialog, keyboard shortcuts, queue open/close switch
   hooks/use-ticket-live.ts  live ticket state (polling now; session 7 swaps in realtime)
+  hooks/use-staff-live.ts   live queues + counters for staff screens (same deal)
   lib/api-client.ts    the ONLY place the frontend calls fetch; one typed function per endpoint
   lib/env.ts           browser-safe env (NEXT_PUBLIC_API_URL)
   lib/server/          server-only: env, services container (createServices), http `route()` helper, rate limit
   tests/               handler tests (call the real route files)
 apps/api/              NestJS, added after session 9
 packages/contracts/    zod schemas, error shape, `endpoints` list (method, path, access, params/query/body/response)
-packages/core/         services (QueueService, TicketService, SystemService…), repository interfaces (ports.ts),
+packages/core/         services (QueueService, TicketService, CounterService, SystemService…), repository interfaces (ports.ts),
                        AppError, Actor, logger, in-memory repositories (also the test fakes),
-                       rules/ (pure functions: ticket stage, wait estimate, hold expiry, opening hours)
+                       rules/ (pure functions: customer.ts — ticket stage, wait estimate, hold expiry, opening hours;
+                       staff.ts — next to call, move back, average wait)
 packages/db/           repository implementations + seeds (in-memory demo seed now; Prisma in session 5)
 claude-design/easyQ Landing Page-project/*.dc.html   the design frames (serve the folder over HTTP to view)
 ```
@@ -39,7 +43,7 @@ Rules that follow from the layout:
 - Services return contract shapes (via `mappers.ts`) and throw `AppError(code, message)`. The `route()` helper turns errors into `{ error: { code, message } }` with the status from `errorStatus`.
 - Owner/staff service methods take an `Actor` first. Until session 6 `getActor()` returns the demo owner.
 - The customer screen comes from `PublicTicket.stage`, computed in core (`ticketStage`); pages switch on it and never re-derive it.
-- Position is computed (`listWaiting` order), never stored. Ticket numbers are per queue per service day in the business time zone. Display numbers look like `A-07`.
+- Position is computed (`listWaiting` order: `joinedAt`, then number), never stored. Move back and transfer change `joinedAt`/`queueId`, never a stored position. Ticket numbers are per queue per service day in the business time zone. Display numbers look like `A-07`.
 - A new endpoint means: a schema and an `endpoints` entry in contracts, a service method with tests in core, a ≤15-line handler, and an `api.*` function.
 - Endpoints in the contract without a handler return 501 through `app/api/v1/[...rest]`.
 - `AGENTS.md` in `apps/web`: this Next.js version differs from older ones. Read `apps/web/node_modules/next/dist/docs/` before using a Next API.

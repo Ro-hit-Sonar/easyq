@@ -106,3 +106,41 @@ describe("QueueService", () => {
     await expect(services.queues.getVenue("nope")).rejects.toMatchObject({ code: "NOT_FOUND" })
   })
 })
+
+describe("QueueService.update", () => {
+  it("staff can close and reopen a queue; joining a closed queue is refused", async () => {
+    const { services } = await setup()
+    const queue = await services.queues.create(owner, { name: "Desk" })
+    expect(await services.queues.update(staff, queue.id, { isOpen: false })).toMatchObject({ isOpen: false })
+    await expect(services.tickets.join(queue.id, { name: "Asha" })).rejects.toMatchObject({ code: "QUEUE_CLOSED" })
+    await services.queues.update(staff, queue.id, { isOpen: true })
+    expect((await services.tickets.join(queue.id, { name: "Asha" })).stage).toBe("almost")
+  })
+
+  it("a lowered max size blocks new joins (max queue size)", async () => {
+    const { services } = await setup()
+    const queue = await services.queues.create(owner, { name: "Desk" })
+    await services.tickets.join(queue.id, { name: "Asha" })
+    await services.queues.update(owner, queue.id, { maxSize: 1 })
+    await expect(services.tickets.join(queue.id, { name: "Ben" })).rejects.toMatchObject({ code: "QUEUE_FULL" })
+    expect((await services.queues.getPublic(queue.slug)).isFull).toBe(true)
+  })
+
+  it("only the owner renames or resizes; other businesses cannot touch it", async () => {
+    const { services } = await setup()
+    const queue = await services.queues.create(owner, { name: "Desk" })
+    await expect(services.queues.update(staff, queue.id, { name: "X" })).rejects.toMatchObject({ code: "FORBIDDEN" })
+    await expect(services.queues.update(staff, queue.id, { maxSize: 5 })).rejects.toMatchObject({ code: "FORBIDDEN" })
+    await expect(services.queues.update(otherOwner, queue.id, { isOpen: false })).rejects.toMatchObject({ code: "FORBIDDEN" })
+  })
+
+  it("list reports today's average wait from join to call", async () => {
+    const { services, clock } = await setup()
+    const queue = await services.queues.create(owner, { name: "Desk" })
+    await services.tickets.join(queue.id, { name: "Asha" })
+    expect((await services.queues.list(owner))[0]!.averageWaitMinutes).toBeNull()
+    clock.advance(6)
+    await services.tickets.callNext(staff, queue.id, {})
+    expect((await services.queues.list(owner))[0]!.averageWaitMinutes).toBe(6)
+  })
+})

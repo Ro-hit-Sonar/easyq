@@ -11,6 +11,13 @@ const DEMO_QUEUES = [
 /** A third demo service whose tickets sit in each after-the-call state, under fixed tokens. */
 const PREVIEW_QUEUE = { id: "q-demo-lab", slug: "demo-lab-tests", name: "Lab tests", prefix: "C" } as const
 
+/** Counters staff pick on /counter. Counter 3 is where the preview tickets were called. */
+export const DEMO_COUNTERS = [
+  { id: "counter-1", name: "Counter 1", queueIds: ["q-demo-123", "q-demo-456"] },
+  { id: "counter-2", name: "Counter 2", queueIds: ["q-demo-123"] },
+  { id: "counter-3", name: "Counter 3", queueIds: ["q-demo-lab"] },
+] as const
+
 /**
  * Open `/ticket/<token>` to see each customer screen without running the counter.
  * Minutes are relative to the seed time.
@@ -61,6 +68,18 @@ export async function seedInMemoryDemo(repos: Repositories, services: Services, 
     for (const name of q.people) await services.tickets.join(q.id, { name })
   }
 
+  for (const [i, c] of DEMO_COUNTERS.entries()) {
+    await repos.counters.create({
+      id: c.id,
+      businessId: DEMO_BUSINESS_ID,
+      name: c.name,
+      queueIds: [...c.queueIds],
+      isActive: true,
+      isPaused: false,
+      createdAt: new Date(now.getTime() + i),
+    })
+  }
+
   await repos.queues.create({ ...PREVIEW_QUEUE, businessId: DEMO_BUSINESS_ID, isOpen: true, maxSize: null, createdAt: now })
   const at = (minutes: number | undefined) => (minutes === undefined ? null : new Date(now.getTime() + minutes * 60_000))
   const day = serviceDay(now, "Asia/Kolkata")
@@ -74,13 +93,14 @@ export async function seedInMemoryDemo(repos: Repositories, services: Services, 
       number: await repos.tickets.nextNumber(PREVIEW_QUEUE.id, day),
       name: p.name,
       status: p.status,
-      counterId: null,
+      counterId: p.status === "called" ? "counter-3" : null,
       joinedAt: at(p.joined)!,
       calledAt: at(p.called),
       checkedInAt: at(p.checkedIn),
       servedAt: p.status === "served" ? at(p.ended) : null,
       endedAt: at(p.ended),
       replacedById: null,
+      movedBackAt: null,
     })
   }
 }

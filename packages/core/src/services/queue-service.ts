@@ -1,9 +1,10 @@
-import type { CreateQueueBody, PublicQueue, PublicVenue, Queue, QueueWithTickets } from "@easyq/contracts"
+import type { CreateQueueBody, PublicQueue, PublicVenue, Queue, QueueWithTickets, UpdateQueueBody } from "@easyq/contracts"
 import type { z } from "zod"
 import { type Actor, assertOwner, assertSameBusiness } from "../actor"
 import { AppError, notFound } from "../errors"
 import { toPublicQueue, toQueue, toTicket } from "../mappers"
 import type { BusinessRecord, QueueRecord } from "../ports"
+import { averageWaitMinutes } from "../rules/staff"
 import { serviceDay } from "../time"
 import type { ServiceDeps } from "./deps"
 import { loadSnapshot } from "./snapshot"
@@ -38,7 +39,11 @@ export class QueueService {
           tickets.listByQueueDay(queue.id, day),
         ])
         const rest = today.filter((t) => t.status !== "waiting")
-        return { ...toQueue(queue), tickets: [...waiting, ...rest].map((t) => toTicket(t, queue)) }
+        return {
+          ...toQueue(queue),
+          tickets: [...waiting, ...rest].map((t) => toTicket(t, queue)),
+          averageWaitMinutes: averageWaitMinutes(today),
+        }
       }),
     )
   }
@@ -63,6 +68,16 @@ export class QueueService {
     await queues.create(record)
     this.deps.logger.info("queue.created", { queueId: record.id, businessId: record.businessId })
     return toQueue(record)
+  }
+
+  /** Staff may open or close a queue; renaming and resizing are for the owner. */
+  async update(actor: Actor, id: string, input: z.output<typeof UpdateQueueBody>): Promise<Queue> {
+    const queue = await this.queue(id)
+    assertSameBusiness(actor, queue.businessId)
+    if (input.name !== undefined || input.maxSize !== undefined) assertOwner(actor)
+    const updated = await this.deps.repos.queues.update(id, input)
+    this.deps.logger.info("queue.updated", { queueId: id, fields: Object.keys(input) })
+    return toQueue(updated)
   }
 
   async remove(actor: Actor, id: string): Promise<void> {
