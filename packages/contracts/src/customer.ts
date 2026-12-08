@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { Id, Ok, PublicQueue, PublicTicket } from "./common"
+import { Id, PublicQueue, PublicTicket, PublicVenue } from "./common"
 
 const PersonName = z.string().trim().min(1, "Name is required").max(60)
 
@@ -8,6 +8,7 @@ export const QueueIdParams = z.object({ id: Id })
 export const TokenParams = z.object({ token: z.string().min(1) })
 
 export const GetPublicQueueResponse = z.object({ queue: PublicQueue })
+export const GetVenueResponse = z.object({ venue: PublicVenue })
 
 export const JoinQueueBody = z.object({ name: PersonName })
 export const TicketResponse = z.object({ ticket: PublicTicket })
@@ -23,4 +24,5 @@ export const FeedbackBody = z.object({
   comment: z.string().trim().max(500).optional(),
 })
 
-
+/** Tags a customer can pick on the feedback screen. */
+export const FEEDBACK_TAGS = ["Short wait", "Clear updates", "Friendly staff", "Easy to join", "Took too long", "Confusing"] as const

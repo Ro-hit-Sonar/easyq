@@ -75,6 +75,7 @@ type Query<T extends Endpoint> = z.input<PartSchema<T, "query">>
 
 export const api = {
   public: {
+    getVenue: (slug: string) => call(E.getVenue, { params: { slug } }),
     getQueue: (slug: string) => call(E.getPublicQueue, { params: { slug } }),
     joinQueue: (queueId: string, body: Body<typeof E.joinQueue>) => call(E.joinQueue, { params: { id: queueId }, body }),
     getTicket: (token: string) => call(E.getTicket, { params: { token } }),

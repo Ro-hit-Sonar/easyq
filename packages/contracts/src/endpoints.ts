@@ -13,6 +13,7 @@ import * as S from "./system"
  */
 export const endpoints = {
   // Customer · public, rate limited
+  getVenue: endpoint({ method: "GET", path: "/v1/public/venues/:slug", access: "public", params: C.SlugParams, response: C.GetVenueResponse }),
   getPublicQueue: endpoint({ method: "GET", path: "/v1/public/queues/:slug", access: "public", params: C.SlugParams, response: C.GetPublicQueueResponse }),
   joinQueue: endpoint({ method: "POST", path: "/v1/public/queues/:id/tickets", access: "public", params: C.QueueIdParams, body: C.JoinQueueBody, response: C.TicketResponse }),
   getTicket: endpoint({ method: "GET", path: "/v1/public/tickets/:token", access: "public", params: C.TokenParams, response: C.TicketResponse }),

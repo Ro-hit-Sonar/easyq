@@ -1,6 +1,8 @@
 import type {
   BusinessRecord,
   BusinessRepository,
+  FeedbackRecord,
+  FeedbackRepository,
   QueuePatch,
   QueueRecord,
   QueueRepository,
@@ -21,6 +23,11 @@ export class InMemoryBusinessRepository implements BusinessRepository {
 
   async findById(id: string) {
     const row = this.rows.get(id)
+    return row ? clone(row) : null
+  }
+
+  async findBySlug(slug: string) {
+    const row = [...this.rows.values()].find((b) => b.slug === slug)
     return row ? clone(row) : null
   }
 
@@ -125,11 +132,26 @@ export class InMemoryTicketRepository implements TicketRepository {
   }
 }
 
+export class InMemoryFeedbackRepository implements FeedbackRepository {
+  private readonly rows = new Map<string, FeedbackRecord>()
+
+  async findByTicket(ticketId: string) {
+    const row = [...this.rows.values()].find((f) => f.ticketId === ticketId)
+    return row ? clone(row) : null
+  }
+
+  async create(record: FeedbackRecord) {
+    this.rows.set(record.id, clone(record))
+    return clone(record)
+  }
+}
+
 /** Fresh, empty in-memory repositories. Used by tests and, until session 5, by the app. */
 export function createInMemoryRepositories(): Repositories {
   return {
     businesses: new InMemoryBusinessRepository(),
     queues: new InMemoryQueueRepository(),
     tickets: new InMemoryTicketRepository(),
+    feedback: new InMemoryFeedbackRepository(),
   }
 }

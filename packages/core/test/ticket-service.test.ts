@@ -104,4 +104,105 @@ describe("TicketService", () => {
     await expect(services.tickets.getByToken("nope")).rejects.toMatchObject({ code: "NOT_FOUND" })
     await expect(services.tickets.markServed(owner, "nope")).rejects.toMatchObject({ code: "NOT_FOUND" })
   })
+
+  it("public view carries stage, now serving and wait estimates", async () => {
+    const { services, queue, clock } = await withQueue()
+    const names = ["Asha", "Ben", "Chen", "Dev"]
+    const tickets = []
+    for (const name of names) {
+      tickets.push(await services.tickets.join(queue.id, { name }))
+      clock.advance(1)
+    }
+    expect(tickets[3]).toMatchObject({ stage: "waiting", estimatedWaitMinutes: 15, venueSlug: "biz-1", businessName: "Business biz-1" })
+    expect(tickets[1]).toMatchObject({ stage: "almost", estimatedWaitMinutes: 5, almostTurnPosition: 2 })
+    expect(tickets[0]).toMatchObject({ stage: "almost", estimatedWaitMinutes: 0, nowServing: null })
+  })
+})
+
+describe("TicketService · after the call", () => {
+  /** Stands in for the counter's call-next (session 3). */
+  async function called(ctx: Awaited<ReturnType<typeof withQueue>>, name: string) {
+    const joined = await ctx.services.tickets.join(ctx.queue.id, { name })
+    const record = (await ctx.repos.tickets.findByToken(joined.token))!
+    await ctx.repos.tickets.update(record.id, { status: "called", calledAt: ctx.clock.now() })
+    return { token: joined.token, id: record.id }
+  }
+
+  it("a called ticket is your turn, with a hold deadline and now serving", async () => {
+    const ctx = await withQueue()
+    const { token } = await called(ctx, "Asha")
+    const view = await ctx.services.tickets.getByToken(token)
+    expect(view).toMatchObject({ stage: "your_turn", nowServing: "A-01", position: null })
+    expect(view.holdExpiresAt).toBe("2026-12-08T04:32:00.000Z") // 120 s default hold
+  })
+
+  it("check-in only after the call, and repeating it is harmless", async () => {
+    const ctx = await withQueue()
+    const waiting = await ctx.services.tickets.join(ctx.queue.id, { name: "Ben" })
+    await expect(ctx.services.tickets.checkIn(waiting.token)).rejects.toMatchObject({ code: "CONFLICT" })
+
+    const { token } = await called(ctx, "Asha")
+    ctx.clock.advance(1)
+    const first = await ctx.services.tickets.checkIn(token)
+    expect(first).toMatchObject({ stage: "checked_in", checkedInAt: "2026-12-08T04:31:00.000Z" })
+    ctx.clock.advance(1)
+    expect((await ctx.services.tickets.checkIn(token)).checkedInAt).toBe(first.checkedInAt)
+  })
+
+  it("rejoin after a missed turn issues a new ticket at the back, once", async () => {
+    const ctx = await withQueue()
+    await ctx.services.tickets.join(ctx.queue.id, { name: "Ben" })
+    ctx.clock.advance(1)
+    const { token, id } = await called(ctx, "Asha")
+    await ctx.repos.tickets.update(id, { status: "missed", endedAt: ctx.clock.now() })
+
+    const before = await ctx.services.tickets.getByToken(token)
+    expect(before).toMatchObject({ stage: "missed", rejoinWaitMinutes: 5, replacedByToken: null })
+
+    ctx.clock.advance(1)
+    const fresh = await ctx.services.tickets.rejoin(token)
+    expect(fresh).toMatchObject({ name: "Asha", displayNumber: "A-03", stage: "almost", position: 2 })
+    expect(fresh.token).not.toBe(token)
+
+    const old = await ctx.services.tickets.getByToken(token)
+    expect(old).toMatchObject({ status: "missed", replacedByToken: fresh.token })
+    await expect(ctx.services.tickets.rejoin(token)).rejects.toMatchObject({ code: "CONFLICT" })
+  })
+
+  it("rejoin is refused for tickets that were not missed, or when the queue is closed", async () => {
+    const ctx = await withQueue()
+    const waiting = await ctx.services.tickets.join(ctx.queue.id, { name: "Ben" })
+    await expect(ctx.services.tickets.rejoin(waiting.token)).rejects.toMatchObject({ code: "CONFLICT" })
+
+    const { token, id } = await called(ctx, "Asha")
+    await ctx.repos.tickets.update(id, { status: "no_show" })
+    await ctx.repos.queues.update(ctx.queue.id, { isOpen: false })
+    await expect(ctx.services.tickets.rejoin(token)).rejects.toMatchObject({ code: "QUEUE_CLOSED" })
+  })
+
+  it("feedback once, only after being served", async () => {
+    const ctx = await withQueue()
+    const { token, id } = await called(ctx, "Asha")
+    await expect(ctx.services.tickets.sendFeedback(token, { rating: 5, tags: [] })).rejects.toMatchObject({ code: "CONFLICT" })
+
+    ctx.clock.advance(4)
+    await ctx.services.tickets.markServed(owner, id)
+    expect((await ctx.services.tickets.getByToken(token)).feedbackGiven).toBe(false)
+
+    await ctx.services.tickets.sendFeedback(token, { rating: 4, tags: ["Short wait"], comment: "Quick" })
+    expect((await ctx.services.tickets.getByToken(token))).toMatchObject({ stage: "served", feedbackGiven: true })
+    expect(await ctx.repos.feedback.findByTicket(id)).toMatchObject({ rating: 4, tags: ["Short wait"], comment: "Quick", queueId: ctx.queue.id })
+    await expect(ctx.services.tickets.sendFeedback(token, { rating: 1, tags: [] })).rejects.toMatchObject({ code: "CONFLICT" })
+  })
+
+  it("served times feed the wait estimate", async () => {
+    const ctx = await withQueue()
+    const { id } = await called(ctx, "Asha")
+    ctx.clock.advance(2)
+    await ctx.services.tickets.markServed(owner, id)
+    await ctx.services.tickets.join(ctx.queue.id, { name: "Ben" })
+    ctx.clock.advance(1)
+    const chen = await ctx.services.tickets.join(ctx.queue.id, { name: "Chen" })
+    expect(chen).toMatchObject({ peopleAhead: 1, estimatedWaitMinutes: 2 })
+  })
 })

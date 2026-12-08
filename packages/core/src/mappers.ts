@@ -1,5 +1,13 @@
 import type { Business, PublicQueue, PublicTicket, Queue, Ticket } from "@easyq/contracts"
 import type { BusinessRecord, QueueRecord, TicketRecord } from "./ports"
+import {
+  averageServiceMinutes,
+  estimateWaitMinutes,
+  holdExpiresAt,
+  latestCalled,
+  nextOpening,
+  ticketStage,
+} from "./rules/customer"
 
 const iso = (d: Date | null) => (d ? d.toISOString() : null)
 
@@ -38,45 +46,72 @@ export function toTicket(t: TicketRecord, queue: QueueRecord): Ticket {
   }
 }
 
+/** Everything the public views are computed from: one queue's state right now. */
+export interface QueueSnapshot {
+  queue: QueueRecord
+  business: BusinessRecord
+  /** Waiting tickets in queue order. */
+  waiting: TicketRecord[]
+  /** All of today's tickets (any status). */
+  today: TicketRecord[]
+  now: Date
+}
+
 export function toPublicTicket(
   t: TicketRecord,
-  queue: QueueRecord,
-  waiting: TicketRecord[],
+  snap: QueueSnapshot,
+  extra: { replacedByToken: string | null; feedbackGiven: boolean } = { replacedByToken: null, feedbackGiven: false },
 ): PublicTicket {
+  const { queue, business, waiting, today } = snap
+  const { settings } = business
   const index = t.status === "waiting" ? waiting.findIndex((w) => w.id === t.id) : -1
+  const position = index >= 0 ? index + 1 : null
+  const avg = averageServiceMinutes(today)
+  const serving = latestCalled(today)
   return {
     token: t.token,
     queueId: queue.id,
     queueSlug: queue.slug,
     queueName: queue.name,
+    businessName: business.name,
+    venueSlug: business.slug,
     displayNumber: displayNumber(queue.prefix, t.number),
     name: t.name,
     status: t.status,
-    position: index >= 0 ? index + 1 : null,
+    stage: ticketStage(t, position, settings.almostTurnPosition),
+    position,
     peopleAhead: index >= 0 ? index : null,
     waitingCount: waiting.length,
+    nowServing: serving ? displayNumber(queue.prefix, serving.number) : null,
+    estimatedWaitMinutes: index >= 0 ? estimateWaitMinutes(index, avg) : null,
+    rejoinWaitMinutes: estimateWaitMinutes(waiting.length, avg),
+    almostTurnPosition: settings.almostTurnPosition,
     joinedAt: t.joinedAt.toISOString(),
     calledAt: iso(t.calledAt),
+    holdExpiresAt: t.status === "called" ? iso(holdExpiresAt(t.calledAt, settings.holdTimeSeconds)) : null,
+    checkedInAt: iso(t.checkedInAt),
     servedAt: iso(t.servedAt),
+    replacedByToken: extra.replacedByToken,
+    feedbackGiven: extra.feedbackGiven,
   }
 }
 
-export function toPublicQueue(
-  queue: QueueRecord,
-  business: BusinessRecord,
-  waiting: TicketRecord[],
-  nowServing: TicketRecord | null,
-): PublicQueue {
+export function toPublicQueue(snap: QueueSnapshot): PublicQueue {
+  const { queue, business, waiting, today, now } = snap
   const limit = queue.maxSize ?? business.settings.maxQueueSize
+  const serving = latestCalled(today)
   return {
     id: queue.id,
     slug: queue.slug,
     name: queue.name,
     businessName: business.name,
+    venueSlug: business.slug,
     welcomeMessage: business.settings.welcomeMessage,
     isOpen: queue.isOpen,
     isFull: limit !== null && waiting.length >= limit,
     waitingCount: waiting.length,
-    nowServing: nowServing ? displayNumber(queue.prefix, nowServing.number) : null,
+    nowServing: serving ? displayNumber(queue.prefix, serving.number) : null,
+    estimatedWaitMinutes: estimateWaitMinutes(waiting.length, averageServiceMinutes(today)),
+    opensAt: queue.isOpen ? null : iso(nextOpening(business.settings.openingHours, now, business.timezone)),
   }
 }
