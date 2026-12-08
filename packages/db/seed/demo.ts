@@ -48,11 +48,13 @@ const PREVIEWS: Array<{ token: string; name: string; status: TicketRecord["statu
 ]
 
 /**
- * Seeds the in-memory store with the demo business and its two queues.
+ * Seeds the demo business, its queues, counters, team and preview tickets into any
+ * repositories: in-memory when the app runs without a database, Postgres via `pnpm db:seed`.
+ * Runs once: it does nothing when the demo business already exists.
  * Customers join through TicketService so the seed obeys the same rules as real use.
  * The slugs keep the old `demo-queue-123` / `demo-queue-456` links and QR codes working.
  */
-export async function seedInMemoryDemo(repos: Repositories, services: Services, now = new Date()): Promise<void> {
+export async function seedDemo(repos: Repositories, services: Services, now = new Date()): Promise<void> {
   if (await repos.businesses.findById(DEMO_BUSINESS_ID)) return
 
   await repos.businesses.create({
@@ -87,6 +89,9 @@ export async function seedInMemoryDemo(repos: Repositories, services: Services, 
     for (const name of q.people) await services.tickets.join(q.id, { name })
   }
 
+  // Before the counters: Counter 3 serves it.
+  await repos.queues.create({ ...PREVIEW_QUEUE, businessId: DEMO_BUSINESS_ID, isOpen: true, maxSize: null, createdAt: now })
+
   for (const [i, c] of DEMO_COUNTERS.entries()) {
     await repos.counters.create({
       id: c.id,
@@ -108,7 +113,6 @@ export async function seedInMemoryDemo(repos: Repositories, services: Services, 
     })
   }
 
-  await repos.queues.create({ ...PREVIEW_QUEUE, businessId: DEMO_BUSINESS_ID, isOpen: true, maxSize: null, createdAt: now })
   const at = (minutes: number | undefined) => (minutes === undefined ? null : new Date(now.getTime() + minutes * 60_000))
   const day = serviceDay(now, "Asia/Kolkata")
   for (const [i, p] of PREVIEWS.entries()) {

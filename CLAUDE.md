@@ -44,7 +44,9 @@ packages/core/         services (Queue, Ticket, Counter, Business, Staff, Onboar
                        AppError, Actor, logger, in-memory repositories (also the test fakes),
                        rules/ (pure functions: customer.ts — ticket stage, wait estimate, hold expiry, opening hours;
                        staff.ts — next to call, move back, average wait; insights.ts — ranges, totals, load)
-packages/db/           repository implementations + seeds (in-memory demo seed now; Prisma in session 5)
+packages/db/           Prisma: prisma/schema.prisma, prisma/migrations (SQL, incl. ticket_events trigger + RLS),
+                       src/prisma/ (client over pg adapter, repositories for every port), seed/demo.ts (works on any repos),
+                       seed/run.ts (`pnpm db:seed`), test/db/ (Postgres-only tests; also runs core's service tests on Postgres)
 claude-design/easyQ Landing Page-project/*.dc.html   the design frames (serve the folder over HTTP to view)
 ```
 
@@ -56,6 +58,10 @@ Rules that follow from the layout:
 - Position is computed (`listWaiting` order: `joinedAt`, then number), never stored. Move back and transfer change `joinedAt`/`queueId`, never a stored position. Ticket numbers are per queue per service day in the business time zone. Display numbers look like `A-07`.
 - A new endpoint means: a schema and an `endpoints` entry in contracts, a service method with tests in core, a ≤15-line handler, and an `api.*` function.
 - Endpoints in the contract without a handler return 501 through `app/api/v1/[...rest]`.
+- The store is chosen in one line in `apps/web/lib/server/services.ts`: Prisma when `DATABASE_URL` is set (required in production), otherwise the in-memory repositories seeded with the demo.
+- A new repository method goes in `ports.ts`, the in-memory repo and the Prisma repo; core's tests then cover both (they run on Postgres from `packages/db` when `TEST_DATABASE_URL` is set). Tests must only use the port, never in-memory internals.
+- Concurrency lives in the repositories: `nextNumber` is one atomic upsert on `queue_day_counters`; `claimNext` uses `FOR UPDATE SKIP LOCKED`.
+- Schema changes: edit `schema.prisma`, run `pnpm db:migrate` (local DB), commit the migration, then `pnpm db:deploy` for Supabase. Every new table gets `ENABLE ROW LEVEL SECURITY` in its migration.
 - `AGENTS.md` in `apps/web`: this Next.js version differs from older ones. Read `apps/web/node_modules/next/dist/docs/` before using a Next API.
 
 ## Design tokens (apps/web/tailwind.config.ts)
@@ -78,9 +84,12 @@ pnpm dev          # Next.js on http://localhost:3000
 pnpm test         # vitest in every package
 pnpm typecheck
 pnpm build
+DIRECT_URL=postgresql://localhost:5432/easyq_dev pnpm db:migrate   # new migration, on a LOCAL db (shell env beats .env.local)
+pnpm db:deploy    # apply committed migrations (Supabase)
+pnpm db:seed      # seed the demo business (idempotent)
 ```
 
-Env: copy `apps/web/.env.example` to `apps/web/.env.local`. Nothing is required yet.
+Env: copy `apps/web/.env.example` to `apps/web/.env.local`. `DATABASE_URL` (Supabase transaction pooler, port 6543, `?pgbouncer=true`) for the app and `DIRECT_URL` (session pooler, port 5432) for migrations and the seed; Prisma reads that file too. Without `DATABASE_URL` the app runs in memory. For the Postgres tests set `TEST_DATABASE_URL` to a local database (e.g. `postgresql://localhost:5432/easyq_test`); never Supabase, the tests empty every table. CI runs them on a Postgres 15 service container.
 
 ## Session workflow
 

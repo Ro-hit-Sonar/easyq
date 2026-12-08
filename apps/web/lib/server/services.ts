@@ -1,5 +1,12 @@
-import { type Actor, createConsoleLogger, createServices, type Logger, type Services } from "@easyq/core"
-import { createInMemoryRepositories, DEMO_BUSINESS_ID, DEMO_OWNER_ID, seedInMemoryDemo } from "@easyq/db"
+import { type Actor, createConsoleLogger, createServices, type Logger, type Repositories, type Services } from "@easyq/core"
+import {
+  createInMemoryRepositories,
+  createPrismaClient,
+  createPrismaRepositories,
+  DEMO_BUSINESS_ID,
+  DEMO_OWNER_ID,
+  seedDemo,
+} from "@easyq/db"
 import { serverEnv } from "./env"
 
 interface Container {
@@ -8,15 +15,19 @@ interface Container {
   ready: Promise<void>
 }
 
-// Kept on globalThis so dev hot-reloads don't wipe the in-memory store.
+// Kept on globalThis so dev hot-reloads reuse one database pool (or one in-memory store).
 const globalForEasyQ = globalThis as typeof globalThis & { __easyq?: Container }
 
 function build(): Container {
   const logger = createConsoleLogger(serverEnv.LOG_LEVEL, { app: "web" })
-  // The one line session 5 changes: in-memory → Prisma repositories.
-  const repos = createInMemoryRepositories()
+  // The one line that picks the store: Postgres when DATABASE_URL is set, otherwise in memory.
+  const repos: Repositories = serverEnv.DATABASE_URL
+    ? createPrismaRepositories(createPrismaClient(serverEnv.DATABASE_URL))
+    : createInMemoryRepositories()
   const services = createServices(repos, { logger })
-  return { services, logger, ready: seedInMemoryDemo(repos, services) }
+  // The database is seeded once with `pnpm db:seed`; the in-memory store is seeded on every start.
+  const ready = serverEnv.DATABASE_URL ? Promise.resolve() : seedDemo(repos, services)
+  return { services, logger, ready }
 }
 
 function container(): Container {

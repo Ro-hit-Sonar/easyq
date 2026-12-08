@@ -1,0 +1,256 @@
+// easyQ database. Every table maps to a repository port in packages/core/src/ports.ts.
+// Ids are text: services generate them (UUIDs in the app, readable ids in the demo and tests).
+// Enum-like columns (status, role, kind) are text; packages/contracts owns their values.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Business {
+  id         String   @id
+  name       String
+  slug       String   @unique
+  kind       String
+  address    String   @default("")
+  timezone   String
+  /// The demo business: excluded from real sign-ups and reset nightly (session 8).
+  isDemo     Boolean  @default(false) @map("is_demo")
+  /// Secret in the TV display link.
+  displayKey String   @unique @map("display_key")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  settings          Settings?
+  queues            Queue[]
+  counters          Counter[]
+  staff             Staff[]
+  tickets           Ticket[]
+  feedback          Feedback[]
+  dailyStats        DailyStat[]
+  pushSubscriptions PushSubscription[]
+
+  @@map("businesses")
+}
+
+/// One row per business: the queue rules and join page settings.
+model Settings {
+  businessId         String  @id @map("business_id")
+  holdTimeSeconds    Int     @map("hold_time_seconds")
+  almostTurnPosition Int     @map("almost_turn_position")
+  maxQueueSize       Int?    @map("max_queue_size")
+  /// [{ day: 0-6, open: "HH:MM", close: "HH:MM" }]
+  openingHours       Json    @map("opening_hours")
+  welcomeMessage     String  @map("welcome_message")
+  moveBackPlaces     Int     @map("move_back_places")
+  targetWaitMinutes  Int     @map("target_wait_minutes")
+  pushAlerts         Boolean @map("push_alerts")
+  counterSound       Boolean @map("counter_sound")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("settings")
+}
+
+model Queue {
+  id             String   @id
+  businessId     String   @map("business_id")
+  slug           String   @unique
+  name           String
+  prefix         String
+  isOpen         Boolean  @default(true) @map("is_open")
+  maxSize        Int?     @map("max_size")
+  serviceMinutes Int      @default(5) @map("service_minutes")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business      Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  tickets       Ticket[]
+  counters      CounterQueue[]
+  dayCounters   QueueDayCounter[]
+
+  @@index([businessId])
+  @@map("queues")
+}
+
+model Counter {
+  id         String   @id
+  businessId String   @map("business_id")
+  name       String
+  isActive   Boolean  @default(true) @map("is_active")
+  isPaused   Boolean  @default(false) @map("is_paused")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  queues   CounterQueue[]
+  tickets  Ticket[]
+  staff    Staff[]
+
+  @@index([businessId])
+  @@map("counters")
+}
+
+/// Which queues a counter calls from (CounterRecord.queueIds, in order).
+model CounterQueue {
+  counterId String @map("counter_id")
+  queueId   String @map("queue_id")
+  position  Int
+
+  counter Counter @relation(fields: [counterId], references: [id], onDelete: Cascade)
+  queue   Queue   @relation(fields: [queueId], references: [id], onDelete: Cascade)
+
+  @@id([counterId, queueId])
+  @@index([queueId])
+  @@map("counter_queues")
+}
+
+model Staff {
+  id           String    @id
+  businessId   String    @map("business_id")
+  name         String
+  email        String
+  role         String
+  counterId    String?   @map("counter_id")
+  status       String
+  invitedAt    DateTime  @map("invited_at") @db.Timestamptz(3)
+  lastActiveAt DateTime? @map("last_active_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  counter  Counter? @relation(fields: [counterId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, email])
+  @@map("staff")
+}
+
+model Ticket {
+  id           String    @id
+  /// The customer's secret handle.
+  token        String    @unique
+  businessId   String    @map("business_id")
+  queueId      String    @map("queue_id")
+  /// Local calendar day (business time zone) the number belongs to.
+  serviceDay   DateTime  @map("service_day") @db.Date
+  number       Int
+  name         String
+  status       String
+  counterId    String?   @map("counter_id")
+  joinedAt     DateTime  @map("joined_at") @db.Timestamptz(3)
+  calledAt     DateTime? @map("called_at") @db.Timestamptz(3)
+  checkedInAt  DateTime? @map("checked_in_at") @db.Timestamptz(3)
+  servedAt     DateTime? @map("served_at") @db.Timestamptz(3)
+  endedAt      DateTime? @map("ended_at") @db.Timestamptz(3)
+  /// The ticket that replaced this one on rejoin (no FK: history outlives deletes).
+  replacedById String?   @map("replaced_by_id")
+  movedBackAt  DateTime? @map("moved_back_at") @db.Timestamptz(3)
+
+  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  queue    Queue         @relation(fields: [queueId], references: [id], onDelete: Cascade)
+  counter  Counter?      @relation(fields: [counterId], references: [id], onDelete: SetNull)
+  events   TicketEvent[]
+
+  @@unique([queueId, serviceDay, number])
+  /// The waiting line: position is this order, never a stored number.
+  @@index([queueId, status, joinedAt, number])
+  @@index([businessId, serviceDay])
+  @@map("tickets")
+}
+
+/// Last ticket number handed out per queue per service day.
+model QueueDayCounter {
+  queueId    String   @map("queue_id")
+  serviceDay DateTime @map("service_day") @db.Date
+  lastNumber Int      @map("last_number")
+
+  queue Queue @relation(fields: [queueId], references: [id], onDelete: Cascade)
+
+  @@id([queueId, serviceDay])
+  @@map("queue_day_counters")
+}
+
+/// Append-only ticket history, written by a database trigger on tickets.
+model TicketEvent {
+  id         BigInt   @id @default(autoincrement())
+  ticketId   String   @map("ticket_id")
+  businessId String   @map("business_id")
+  queueId    String   @map("queue_id")
+  type       String
+  fromStatus String?  @map("from_status")
+  toStatus   String   @map("to_status")
+  counterId  String?  @map("counter_id")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@index([queueId, createdAt])
+  @@map("ticket_events")
+}
+
+/// One rating per served ticket. Queue and ticket ids are plain columns so ratings survive deletes.
+model Feedback {
+  id         String   @id
+  businessId String   @map("business_id")
+  queueId    String   @map("queue_id")
+  ticketId   String   @unique @map("ticket_id")
+  rating     Int
+  tags       String[]
+  comment    String?
+  createdAt  DateTime @map("created_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId, createdAt])
+  @@map("feedback")
+}
+
+/// "Book a demo" requests from the contact page.
+model Contact {
+  id           String   @id
+  name         String
+  email        String
+  businessName String   @map("business_name")
+  kind         String
+  locations    String
+  message      String?
+  createdAt    DateTime @map("created_at") @db.Timestamptz(3)
+
+  @@map("contacts")
+}
+
+/// Web push subscriptions for turn alerts (used from session 7).
+model PushSubscription {
+  id         String   @id
+  businessId String   @map("business_id")
+  ticketId   String?  @map("ticket_id")
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId])
+  @@map("push_subscriptions")
+}
+
+/// Per queue per day totals, written by the nightly job (session 7).
+model DailyStat {
+  businessId         String   @map("business_id")
+  queueId            String   @map("queue_id")
+  serviceDay         DateTime @map("service_day") @db.Date
+  joined             Int      @default(0)
+  served             Int      @default(0)
+  noShows            Int      @default(0) @map("no_shows")
+  left               Int      @default(0)
+  avgWaitSeconds     Int?     @map("avg_wait_seconds")
+  avgServiceSeconds  Int?     @map("avg_service_seconds")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@id([queueId, serviceDay])
+  @@index([businessId, serviceDay])
+  @@map("daily_stats")
+}

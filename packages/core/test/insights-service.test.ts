@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { owner, setup, staff } from "./helpers"
 
 async function busyDay() {
@@ -72,7 +72,9 @@ describe("DisplayService", () => {
 describe("ContactService", () => {
   it("stores a demo request", async () => {
     const { services, repos } = await setup()
+    const create = vi.spyOn(repos.contacts, "create")
     await services.contact.submit({ name: "Neha", email: "Neha@X.in", businessName: "City Clinic", kind: "clinic", locations: "1" })
-    expect((repos.contacts as unknown as { rows: { email: string }[] }).rows[0]!.email).toBe("neha@x.in")
+    expect(create).toHaveBeenCalledOnce()
+    expect(create.mock.calls[0]![0].email).toBe("neha@x.in")
   })
 })

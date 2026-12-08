@@ -135,8 +135,14 @@ export interface TicketRepository {
   listByBusinessDays(businessId: string, fromDay: string, toDay: string): Promise<TicketRecord[]>
   /** Waiting tickets of a queue in queue order (joinedAt, then number). */
   listWaiting(queueId: string): Promise<TicketRecord[]>
-  /** Next ticket number for a queue on a day. Prisma does this in a transaction. */
+  /** Next ticket number for a queue on a day. Prisma does this in one atomic statement. */
   nextNumber(queueId: string, serviceDay: string): Promise<number>
+  /**
+   * Atomically applies `patch` to the head of the waiting line (listWaiting order) and returns it,
+   * or null when nobody waits. Prisma locks the row with FOR UPDATE SKIP LOCKED, so two
+   * counters calling at once never get the same customer.
+   */
+  claimNext(queueId: string, patch: TicketPatch): Promise<TicketRecord | null>
   create(record: TicketRecord): Promise<TicketRecord>
   update(id: string, patch: TicketPatch): Promise<TicketRecord>
   delete(id: string): Promise<void>

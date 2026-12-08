@@ -309,3 +309,83 @@ Branch: `session-04-setup-settings-insights`. It branched from `session-03-count
 - contacts
 
 Prisma repositories replace the in-memory ones in `apps/web/lib/server/services.ts` (one line), and the demo seed moves to a Prisma seed script. Every existing service test keeps running on the in-memory fakes; add repository tests against a local database.
+
+---
+
+## Session 5: database (2026-12-08)
+
+Branch: `session-05-database`
+
+### Built
+- **Prisma 7.10.1 in `packages/db`.** It uses the `prisma-client` generator, writing to `src/generated` (gitignored; generated on install), and runs over `@prisma/adapter-pg`.
+  - `prisma.config.ts` reads `apps/web/.env.local`.
+  - Migrations use `DIRECT_URL`, the Supabase session pooler on port 5432.
+  - The app uses `DATABASE_URL`, the transaction pooler on port 6543 with `pgbouncer=true`.
+- **Schema** (`prisma/schema.prisma`):
+  - The plan's tables: `businesses` (with `is_demo` and `display_key`), `settings` (one row per business), `queues`, `counters` plus `counter_queues`, `staff`, `tickets`, `ticket_events`, `feedback`, `contacts`, `push_subscriptions` and `daily_stats`.
+  - Plus `queue_day_counters`, which holds ticket numbering.
+- **Migration `20261208180854_init`:** the generated SQL plus two hand-written parts.
+  - A `tickets_record_event` trigger writes a `ticket_events` row when a ticket is created and when its status, queue, counter or call time changes.
+  - Row Level Security is on for every table, with no policies.
+- **Prisma repositories** (`src/prisma/repositories.ts`):
+  - They implement every port in `ports.ts`, ordered the same way as the in-memory ones.
+  - `nextNumber` is one atomic `INSERT … ON CONFLICT DO UPDATE … RETURNING` on `queue_day_counters`.
+  - `claimNext` locks the head of the waiting line with `FOR UPDATE SKIP LOCKED` inside a transaction.
+- **One-line switch** in `apps/web/lib/server/services.ts`:
+  - With `DATABASE_URL` set, the app runs on Prisma; without it, on the in-memory repositories seeded with the demo.
+  - `DATABASE_URL` is required when `NODE_ENV=production`.
+- **Seed:**
+  - `src/seed-memory.ts` moved to `seed/demo.ts` and was renamed `seedDemo`; it works on any repositories.
+  - `pnpm db:seed` (`seed/run.ts`) is idempotent.
+  - The Lab tests queue is now created before the counters, because Counter 3 serves it and the foreign key requires it.
+- **Supabase:**
+  - The migration is applied and the demo business is seeded: 3 queues, 3 counters, 5 staff and 9 tickets.
+  - Checked that all 13 tables have RLS on, and that the publishable key's REST API returns `[]` for them.
+  - Ran the app on the pooled URL: join, call next (counter 1), restart, and the ticket was still there.
+- **Root scripts:** `pnpm db:migrate`, `db:deploy`, `db:seed` and `db:generate`.
+- **CI:** a Postgres 15 service container with `TEST_DATABASE_URL`.
+- **Tests:** 211 with `TEST_DATABASE_URL` set, 111 without it (previously 108).
+  - core: 92 (3 new ones on `claimNext` and numbering)
+  - db: 103, made up of:
+    - 3 unit tests
+    - core's 92 service and rule tests run again on Postgres
+    - the seed test on Postgres
+    - 5 Postgres-only tests: 20 concurrent `nextNumber` calls are unique; 7 concurrent `claimNext` calls for 5 people give 5 distinct people and 2 nulls; data survives a new client; the event trigger fires; the service day round-trips
+  - web: 11
+  - contracts: 5
+
+### Decisions
+- **New port method:** `TicketRepository.claimNext(queueId, patch)`, so the lock lives in the repository. `TicketService.callNext` uses it, and the rule `nextToCall` stays the in-memory definition of "head".
+- **Numbering:**
+  - `nextNumber` reserves numbers in both stores, so a number is never handed out twice, even after a delete.
+  - It never goes below the highest number already in the table, so tickets written directly (seeds) are respected.
+- **Ids are text,** not uuid: services generate them, the demo uses readable ids and tests use `id-1`.
+- **Text, not Postgres enums,** for status, role and kind: `packages/contracts` owns those values, and adding one needs no migration.
+- **Columns without foreign keys:** `feedback.queue_id`/`ticket_id` and `tickets.replaced_by_id`, so ratings and rejoin links outlive deletes, as they did in memory.
+- **Delete cascades:**
+  - Deleting a queue removes it from counters (`counter_queues` cascade).
+  - Deleting a counter clears `counter_id` on tickets and staff.
+- **`ticket_events` comes from a database trigger, not the services.** Nothing changes in core, and NestJS gets it for free. Session 7's realtime broadcast can hang off the same table or trigger.
+- **RLS on, no policies:** Prisma connects as the table owner and bypasses RLS, and the services do the permission checks. Session 6 adds policies only where the browser reads directly.
+- **Service tests on Postgres:**
+  - `packages/db/vitest.config.ts` has a `db` project that includes `../core/test/**/*.test.ts`.
+  - Its setup file registers `globalThis.__easyqTestRepos`, which empties every table and returns Prisma repositories. `setup()` in core's helpers uses it when it is present.
+  - Two core tests that read in-memory internals (`contacts.rows`, and `create` used as an upsert) now go through the port.
+- **No `.env` loading in the app code:** Next loads `.env.local` itself, and Prisma's config and the seed load it explicitly. Shell env vars win, which is how tests and `migrate dev` aim at the local database.
+
+### Known issues / notes
+- **Vercel needs `DATABASE_URL`** (the pooled URL) in its project env. Production refuses to start without it. `DIRECT_URL` is only needed where migrations run.
+- **Never run `pnpm db:migrate` (`migrate dev`) against Supabase:** it can reset the database. Use a local DB for new migrations, then `pnpm db:deploy`.
+- **The Supabase demo data now includes test activity:** a "Supabase Check" ticket in Appointments, and David Wilson called to Counter 1. Session 8's nightly reset will clean the demo; until then it is harmless.
+- **The pg pool is 5 connections per server instance.** This is fine on Supavisor's transaction pooler; revisit if Vercel concurrency grows.
+- `push_subscriptions` and `daily_stats` exist but nothing writes them yet (sessions 7–8).
+- **Rate limiting is still in memory and per instance.**
+
+### Next session
+**Session 6: login and permissions.**
+- Supabase Auth on the existing login design (email and Google), with sign up and logout.
+- The API client sends the Supabase access token as `Authorization: Bearer …`.
+- `getActor()` verifies the token itself and loads the user's business and role from `staff`.
+- Remove the hard-coded owner@queue.com login and protect `/dashboard`, `/counter` and `/admin`.
+- RLS policies for anything the browser reads directly.
+- Done when owner A gets 403 on owner B's data for every endpoint, and a new owner can sign up, log in, refresh and stay logged in.
