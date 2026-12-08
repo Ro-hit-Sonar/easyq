@@ -8,6 +8,7 @@ export const ListQueuesResponse = z.object({ queues: z.array(QueueWithTickets) }
 export const CreateQueueBody = z.object({
   name: z.string().trim().min(1, "Queue name is required").max(60),
   maxSize: z.number().int().positive().max(1000).nullable().optional(),
+  serviceMinutes: z.number().int().min(1).max(120).optional(),
 })
 
 export const UpdateQueueBody = z
@@ -15,6 +16,7 @@ export const UpdateQueueBody = z
     name: z.string().trim().min(1).max(60),
     isOpen: z.boolean(),
     maxSize: z.number().int().positive().max(1000).nullable(),
+    serviceMinutes: z.number().int().min(1).max(120),
   })
   .partial()
 

@@ -11,6 +11,8 @@ Read this file and `PROGRESS.md` before writing code. The build plan (`easyQ bui
 5. **Database access only through repositories** (Prisma) in `packages/db`. Services depend on repository interfaces, not on Prisma or Supabase directly.
 6. **Scheduled jobs live in the database** (Supabase pg_cron), so they keep working whichever backend runs.
 
+No SMS or WhatsApp copy anywhere, even where a design frame shows it: customers are updated by their live ticket page and web push.
+
 Never put logic in route handlers. A rule a screen needs goes into `packages/core` with a unit test, never inside a component or handler.
 
 ## Layout
@@ -19,21 +21,29 @@ Never put logic in route handlers. A rule a screen needs goes into `packages/cor
 apps/web/              Next.js 16 app: pages, components, thin /api/v1 route handlers
   app/api/v1/…         one file per endpoint, each `route(endpoints.x, ({ services, input }) => …)`
   app/v/[slug]         customer venue page (service picker); /queue/[slug] join; /ticket/[token] every ticket state
-  app/counter, app/dashboard  staff screens: /counter (one counter, Counter frames) and the queues dashboard
+  app/counter, app/dashboard  staff screens: /counter (Counter frames); /dashboard (Queues + Counters),
+                       /dashboard/{overview,staff,settings,billing,printables} (Admin frames, Printables)
+  app/setup            setup flow (Onboarding frames, steps 1–5)
+  app/display/[businessId]  TV display (?key= display key)
+  app/{pricing,use-cases,contact,privacy,terms}  marketing pages (SiteNav/Footer frames)
+  components/admin/    admin kit (Pill, Panel, PageTitle), counters section
+  components/setup/    setup flow; components/marketing/ pricing, contact form, legal layout
   components/customer/ customer screens built from the Flow 1–8 and States frames
   components/counter/  counter panels, Up next, transfer dialog, keyboard shortcuts, queue open/close switch
   hooks/use-ticket-live.ts  live ticket state (polling now; session 7 swaps in realtime)
   hooks/use-staff-live.ts   live queues + counters for staff screens (same deal)
+  hooks/use-live.ts    generic polling hook every other live page uses; hooks/use-qr.ts QR images
+  lib/poster.ts        QR + A4 poster PNG rendering; lib/chime.ts counter check-in sound
   lib/api-client.ts    the ONLY place the frontend calls fetch; one typed function per endpoint
   lib/env.ts           browser-safe env (NEXT_PUBLIC_API_URL)
   lib/server/          server-only: env, services container (createServices), http `route()` helper, rate limit
   tests/               handler tests (call the real route files)
 apps/api/              NestJS, added after session 9
 packages/contracts/    zod schemas, error shape, `endpoints` list (method, path, access, params/query/body/response)
-packages/core/         services (QueueService, TicketService, CounterService, SystemService…), repository interfaces (ports.ts),
+packages/core/         services (Queue, Ticket, Counter, Business, Staff, Onboarding, Insights, Display, Contact, System), repository interfaces (ports.ts),
                        AppError, Actor, logger, in-memory repositories (also the test fakes),
                        rules/ (pure functions: customer.ts — ticket stage, wait estimate, hold expiry, opening hours;
-                       staff.ts — next to call, move back, average wait)
+                       staff.ts — next to call, move back, average wait; insights.ts — ranges, totals, load)
 packages/db/           repository implementations + seeds (in-memory demo seed now; Prisma in session 5)
 claude-design/easyQ Landing Page-project/*.dc.html   the design frames (serve the folder over HTTP to view)
 ```

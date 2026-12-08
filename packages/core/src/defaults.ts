@@ -8,4 +8,7 @@ export const DEFAULT_SETTINGS: Settings = {
   openingHours: [],
   welcomeMessage: "",
   moveBackPlaces: 3,
+  targetWaitMinutes: 10,
+  pushAlerts: true,
+  counterSound: true,
 }

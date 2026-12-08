@@ -15,3 +15,8 @@ export function assertSameBusiness(actor: Actor, businessId: string): void {
 export function assertOwner(actor: Actor): void {
   if (actor.role !== "owner") throw forbidden("Only the owner can do this")
 }
+
+/** Owners and managers: editing queues and seeing reports. */
+export function assertManager(actor: Actor): void {
+  if (actor.role !== "owner" && actor.role !== "manager") throw forbidden("Only owners and managers can do this")
+}

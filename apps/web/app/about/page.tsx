@@ -257,7 +257,7 @@ export default function AboutPage() {
             Experience the future of queue management. No sign-up required.
           </p>
           <Button asChild variant="primary" size="md44" className="mt-8">
-            <Link href="/dashboard">Try easyQ now</Link>
+            <Link href="/setup">Try easyQ now</Link>
           </Button>
         </motion.section>
       </main>

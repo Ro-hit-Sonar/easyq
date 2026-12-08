@@ -20,6 +20,14 @@ import * as callAgain from "@/app/api/v1/tickets/[id]/call-again/route"
 import * as transfer from "@/app/api/v1/tickets/[id]/transfer/route"
 import * as counters from "@/app/api/v1/counters/route"
 import * as counterById from "@/app/api/v1/counters/[id]/route"
+import * as business from "@/app/api/v1/business/route"
+import * as settings from "@/app/api/v1/business/settings/route"
+import * as onboarding from "@/app/api/v1/onboarding/route"
+import * as staffList from "@/app/api/v1/staff/route"
+import * as staffById from "@/app/api/v1/staff/[id]/route"
+import * as overview from "@/app/api/v1/analytics/overview/route"
+import * as display from "@/app/api/v1/display/[businessId]/route"
+import * as contact from "@/app/api/v1/public/contact/route"
 
 const req = (method: string, path: string, body?: unknown) =>
   new Request(`http://localhost/api${path}`, {
@@ -79,8 +87,7 @@ describe("/api/v1 handlers", () => {
   })
 
   it("501 for contract endpoints not built yet, 404 for unknown paths", async () => {
-    expect((await rest.GET(req("GET", "/v1/business"))).status).toBe(501)
-    expect((await rest.POST(req("POST", "/v1/counters"))).status).toBe(501)
+    expect((await rest.POST(req("POST", "/v1/public/tickets/x/push"))).status).toBe(501)
     expect((await rest.GET(req("GET", "/v1/nope"))).status).toBe(404)
   })
 
@@ -153,5 +160,50 @@ describe("/api/v1 handlers", () => {
     const refused = await join.POST(req("POST", `/v1/public/queues/${queue.id}/tickets`, { name: "Chen" }))
     expect(refused.status).toBe(409)
     expect((await refused.json()).error.code).toBe("QUEUE_CLOSED")
+  })
+
+  it("business, settings, staff, overview, display and contact", async () => {
+    const json = async (res: Response | Promise<Response>) => (await res).json()
+    const biz = await json(business.GET(req("GET", "/v1/business")))
+    expect(biz).toMatchObject({ business: { slug: "easyq-demo" }, displayKey: "demo-display" })
+    const saved = await json(settings.PATCH(req("PATCH", "/v1/business/settings", { holdTimeSeconds: 240 })))
+    expect(saved.settings).toMatchObject({ holdTimeSeconds: 240, moveBackPlaces: 3 })
+    expect((await settings.PATCH(req("PATCH", "/v1/business/settings", { almostTurnPosition: 0 }))).status).toBe(400)
+
+    const team = (await json(staffList.GET(req("GET", "/v1/staff")))).staff
+    expect(team.map((s: { name: string }) => s.name)).toContain("Priya Rao")
+    const invited = (await json(staffList.POST(req("POST", "/v1/staff", { name: "Test Person", email: "test@x.in" })))).staff
+    expect(invited).toMatchObject({ status: "invited", role: "staff" })
+    expect((await staffById.DELETE(req("DELETE", `/v1/staff/${invited.id}`))).status).toBe(200)
+
+    const o = (await json(overview.GET(req("GET", "/v1/analytics/overview?range=7d")))).overview
+    expect(o).toMatchObject({ range: "7d", businessName: "easyQ Demo" })
+    expect(o.liveCounters.map((c: { name: string }) => c.name)).toEqual(["Counter 1", "Counter 2", "Counter 3"])
+
+    const tv = await display.GET(req("GET", "/v1/display/demo-business?key=demo-display"))
+    expect((await tv.json()).display.nowServing[0]).toMatchObject({ counterName: "Counter 3" })
+    expect((await display.GET(req("GET", "/v1/display/demo-business?key=nope"))).status).toBe(401)
+
+    const sent = await contact.POST(req("POST", "/v1/public/contact", { name: "Neha", email: "n@x.in", businessName: "City Clinic", kind: "clinic", locations: "1" }))
+    expect(await sent.json()).toEqual({ ok: true })
+    expect((await contact.POST(req("POST", "/v1/public/contact", { name: "" }))).status).toBe(400)
+  })
+
+  it("onboarding adds services and counters to the owner's business", async () => {
+    const res = await onboarding.POST(
+      req("POST", "/v1/onboarding", {
+        businessName: "easyQ Demo",
+        kind: "clinic",
+        queues: [{ name: "Pharmacy", serviceMinutes: 3 }],
+        counters: [{ name: "Counter 4", queues: [0] }],
+        invites: [{ email: "new.person@x.in", role: "manager" }],
+      }),
+    )
+    const body = await res.json()
+    expect(res.status).toBe(200)
+    expect(body.queues[0]).toMatchObject({ name: "Pharmacy", serviceMinutes: 3 })
+    expect(body.counters[0].queueIds).toEqual([body.queues[0].id])
+    expect(body.staff[0]).toMatchObject({ name: "New Person", role: "manager" })
+    expect(body.business.slug).toBe("easyq-demo") // the demo keeps its links
   })
 })

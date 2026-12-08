@@ -2,20 +2,31 @@ import { DEFAULT_SETTINGS, type Repositories, type Services, serviceDay, type Ti
 
 export const DEMO_BUSINESS_ID = "demo-business"
 export const DEMO_OWNER_ID = "demo-owner"
+/** The TV display link for the demo: `/display/demo-business?key=demo-display`. */
+export const DEMO_DISPLAY_KEY = "demo-display"
 
 const DEMO_QUEUES = [
-  { id: "q-demo-123", slug: "demo-queue-123", name: "Customer Service", prefix: "A", people: ["Alice Johnson", "Bob Smith", "Carol Davis"] },
-  { id: "q-demo-456", slug: "demo-queue-456", name: "Appointments", prefix: "B", people: ["David Wilson", "Emma Brown"] },
+  { id: "q-demo-123", slug: "demo-queue-123", name: "Customer Service", prefix: "A", serviceMinutes: 6, people: ["Alice Johnson", "Bob Smith", "Carol Davis"] },
+  { id: "q-demo-456", slug: "demo-queue-456", name: "Appointments", prefix: "B", serviceMinutes: 10, people: ["David Wilson", "Emma Brown"] },
 ] as const
 
 /** A third demo service whose tickets sit in each after-the-call state, under fixed tokens. */
-const PREVIEW_QUEUE = { id: "q-demo-lab", slug: "demo-lab-tests", name: "Lab tests", prefix: "C" } as const
+const PREVIEW_QUEUE = { id: "q-demo-lab", slug: "demo-lab-tests", name: "Lab tests", prefix: "C", serviceMinutes: 5 } as const
 
 /** Counters staff pick on /counter. Counter 3 is where the preview tickets were called. */
 export const DEMO_COUNTERS = [
   { id: "counter-1", name: "Counter 1", queueIds: ["q-demo-123", "q-demo-456"] },
   { id: "counter-2", name: "Counter 2", queueIds: ["q-demo-123"] },
   { id: "counter-3", name: "Counter 3", queueIds: ["q-demo-lab"] },
+] as const
+
+/** The demo team, shown on the Staff tab. The owner is the demo login. */
+const DEMO_STAFF = [
+  { id: DEMO_OWNER_ID, name: "Neha Arora", email: "neha@easyq-demo.in", role: "owner", counterId: null, status: "active" },
+  { id: "staff-priya", name: "Priya Rao", email: "priya@easyq-demo.in", role: "staff", counterId: "counter-1", status: "active" },
+  { id: "staff-arjun", name: "Arjun Mehta", email: "arjun@easyq-demo.in", role: "manager", counterId: "counter-2", status: "active" },
+  { id: "staff-sara", name: "Sara Khan", email: "sara@easyq-demo.in", role: "staff", counterId: "counter-3", status: "active" },
+  { id: "staff-vikram", name: "Vikram Gill", email: "vikram@easyq-demo.in", role: "staff", counterId: null, status: "invited" },
 ] as const
 
 /**
@@ -48,9 +59,16 @@ export async function seedInMemoryDemo(repos: Repositories, services: Services, 
     id: DEMO_BUSINESS_ID,
     name: "easyQ Demo",
     slug: "easyq-demo",
+    kind: "clinic",
+    address: "12 MG Road, Pune",
     timezone: "Asia/Kolkata",
     isDemo: true,
-    settings: { ...DEFAULT_SETTINGS },
+    settings: {
+      ...DEFAULT_SETTINGS,
+      welcomeMessage: "Welcome to easyQ Demo. Keep this page open, it updates live when it's your turn.",
+      openingHours: [1, 2, 3, 4, 5, 6].map((day) => ({ day, open: "09:00", close: "18:00" })),
+    },
+    displayKey: DEMO_DISPLAY_KEY,
     createdAt: now,
   })
 
@@ -63,6 +81,7 @@ export async function seedInMemoryDemo(repos: Repositories, services: Services, 
       prefix: q.prefix,
       isOpen: true,
       maxSize: null,
+      serviceMinutes: q.serviceMinutes,
       createdAt: now,
     })
     for (const name of q.people) await services.tickets.join(q.id, { name })
@@ -77,6 +96,15 @@ export async function seedInMemoryDemo(repos: Repositories, services: Services, 
       isActive: true,
       isPaused: false,
       createdAt: new Date(now.getTime() + i),
+    })
+  }
+
+  for (const [i, member] of DEMO_STAFF.entries()) {
+    await repos.staff.create({
+      ...member,
+      businessId: DEMO_BUSINESS_ID,
+      invitedAt: new Date(now.getTime() + i),
+      lastActiveAt: member.status === "active" ? now : null,
     })
   }
 

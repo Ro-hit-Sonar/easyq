@@ -3,11 +3,11 @@ import Link from "next/link";
 import { EasyQMark } from "@/components/easyq-logo";
 
 const PRODUCT_LINKS = [
-  { label: "Product", href: "/#product" },
+  { label: "Product", href: "/" },
   { label: "How it works", href: "/#how-it-works" },
-  { label: "Use cases", href: "/#use-cases" },
-  { label: "Pricing", href: "/#pricing" },
-  { label: "Contact", href: "/about" },
+  { label: "Use cases", href: "/use-cases" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Contact", href: "/contact" },
 ];
 
 const META_LINKS = [
@@ -17,8 +17,8 @@ const META_LINKS = [
     external: true,
   },
   { label: "Instagram", href: "https://www.instagram.com/", external: true },
-  { label: "Privacy", href: "/about" },
-  { label: "Terms", href: "/about" },
+  { label: "Privacy", href: "/privacy" },
+  { label: "Terms", href: "/terms" },
 ];
 
 const GUIDE = "pointer-events-none absolute border-dashed border-ink/30";

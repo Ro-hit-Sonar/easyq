@@ -4,7 +4,8 @@ export const Id = z.string().min(1)
 export const IsoDateTime = z.string().datetime({ offset: true })
 export const Ok = z.object({ ok: z.literal(true) })
 
-export const Role = z.enum(["owner", "staff"])
+/** Owner runs the business; managers also edit queues and see reports; staff call and serve. */
+export const Role = z.enum(["owner", "manager", "staff"])
 export type Role = z.infer<typeof Role>
 
 export const TicketStatus = z.enum([
@@ -21,10 +22,16 @@ export type TicketStatus = z.infer<typeof TicketStatus>
 /** Statuses that still hold a place in the queue. */
 export const ACTIVE_TICKET_STATUSES = ["waiting", "called", "serving"] as const
 
+/** The kinds of place picked in setup; they only change copy and defaults. */
+export const BusinessKind = z.enum(["clinic", "bank", "government", "salon", "restaurant", "other"])
+export type BusinessKind = z.infer<typeof BusinessKind>
+
 export const Business = z.object({
   id: Id,
   name: z.string(),
   slug: z.string(),
+  kind: BusinessKind,
+  address: z.string(),
   timezone: z.string(),
   isDemo: z.boolean(),
   createdAt: IsoDateTime,
@@ -47,6 +54,12 @@ export const Settings = z.object({
   welcomeMessage: z.string().max(280),
   /** How many places a customer on the almost screen may step back, once. */
   moveBackPlaces: z.number().int().min(1).max(10),
+  /** The wait the owner aims for; the overview compares the average against it. */
+  targetWaitMinutes: z.number().int().min(1).max(240),
+  /** Web push turn alerts for customers who allow them (sent from session 7). */
+  pushAlerts: z.boolean(),
+  /** A chime on the counter screen when a called customer checks in. */
+  counterSound: z.boolean(),
 })
 export type Settings = z.infer<typeof Settings>
 
@@ -58,6 +71,8 @@ export const Queue = z.object({
   prefix: z.string().min(1).max(2),
   isOpen: z.boolean(),
   maxSize: z.number().int().positive().nullable(),
+  /** Expected minutes per customer, used for wait estimates until today's real average exists. */
+  serviceMinutes: z.number().int().min(1).max(120),
   createdAt: IsoDateTime,
 })
 export type Queue = z.infer<typeof Queue>
@@ -192,5 +207,6 @@ export const Staff = z.object({
   role: Role,
   counterId: Id.nullable(),
   status: z.enum(["invited", "active"]),
+  lastActiveAt: IsoDateTime.nullable(),
 })
 export type Staff = z.infer<typeof Staff>

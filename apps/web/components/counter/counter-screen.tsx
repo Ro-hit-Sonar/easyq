@@ -13,9 +13,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useLive } from "@/hooks/use-live"
 import { useStaffLive } from "@/hooks/use-staff-live"
 import { useToast } from "@/hooks/use-toast"
 import { api, errorMessage } from "@/lib/api-client"
+import { playChime } from "@/lib/chime"
 import { cn } from "@/lib/utils"
 import { type Busy, PausedPanel, ReadyPanel, ServingPanel } from "./panels"
 import { ShortcutsDialog, type ShortcutAction, useCounterShortcuts } from "./shortcuts"
@@ -199,6 +201,20 @@ export function CounterScreen() {
         return setHelpOpen(true)
     }
   })
+
+  // Chime when the customer at this counter checks in ("Sound on counter screen" in Settings).
+  // Staff can't read business settings until session 6 roles, so the sound defaults to on.
+  const settings = useLive(() => api.business.get().then((r) => r.settings), 60_000)
+  const soundOn = settings.data?.counterSound ?? true
+  // Only a check-in we saw happen chimes: the ticket must have been on screen not yet checked in.
+  const waitingForCheckIn = useRef(new Set<string>())
+  const currentId = current?.id ?? null
+  const isCheckedIn = current?.checkedInAt != null
+  useEffect(() => {
+    if (!currentId) return
+    if (!isCheckedIn) waitingForCheckIn.current.add(currentId)
+    else if (waitingForCheckIn.current.delete(currentId) && soundOn) playChime()
+  }, [currentId, isCheckedIn, soundOn])
 
   // Forget the "called again" label once that ticket is no longer at the counter.
   useEffect(() => {

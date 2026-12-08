@@ -3,6 +3,7 @@
 import { useState } from "react"
 import type { Counter, QueueWithTickets, Ticket } from "@easyq/contracts"
 import { AlertCircle, ArrowRight, Check, Copy, Loader2, Plus, RefreshCw, Trash2, UserX, X } from "lucide-react"
+import { CountersSection } from "@/components/admin/counters-section"
 import { AppHeader } from "@/components/app-header"
 import { QueueSwitch } from "@/components/counter/queue-switch"
 import { QRCodeDisplay } from "@/components/qr-code-display"
@@ -380,6 +381,8 @@ export default function DashboardPage() {
             </div>
           </div>
         )}
+
+        <CountersSection counters={counters} queues={queues} onChanged={refresh} />
       </main>
     </div>
   )

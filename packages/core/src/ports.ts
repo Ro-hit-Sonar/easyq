@@ -1,14 +1,20 @@
-import type { Settings, TicketStatus } from "@easyq/contracts"
+import type { BusinessKind, ContactBody, Role, Settings, TicketStatus } from "@easyq/contracts"
+import type { z } from "zod"
 
 export interface BusinessRecord {
   id: string
   name: string
   slug: string
+  kind: BusinessKind
+  address: string
   timezone: string
   isDemo: boolean
   settings: Settings
+  /** Secret in the TV display link. */
+  displayKey: string
   createdAt: Date
 }
+export type BusinessPatch = Partial<Pick<BusinessRecord, "name" | "slug" | "kind" | "address" | "timezone" | "settings">>
 
 export interface QueueRecord {
   id: string
@@ -18,6 +24,8 @@ export interface QueueRecord {
   prefix: string
   isOpen: boolean
   maxSize: number | null
+  /** Expected minutes per customer until today's real average exists. */
+  serviceMinutes: number
   createdAt: Date
 }
 
@@ -84,12 +92,29 @@ export interface FeedbackRecord {
   comment: string | null
   createdAt: Date
 }
-export type QueuePatch = Partial<Pick<QueueRecord, "name" | "isOpen" | "maxSize">>
+export type QueuePatch = Partial<Pick<QueueRecord, "name" | "isOpen" | "maxSize" | "serviceMinutes">>
+
+export interface StaffRecord {
+  id: string
+  businessId: string
+  name: string
+  email: string
+  role: Role
+  counterId: string | null
+  status: "invited" | "active"
+  invitedAt: Date
+  lastActiveAt: Date | null
+}
+export type StaffPatch = Partial<Pick<StaffRecord, "name" | "role" | "counterId" | "status" | "lastActiveAt">>
+
+/** A "Book a demo" request from the contact page. */
+export type ContactRecord = z.output<typeof ContactBody> & { id: string; createdAt: Date }
 
 export interface BusinessRepository {
   findById(id: string): Promise<BusinessRecord | null>
   findBySlug(slug: string): Promise<BusinessRecord | null>
   create(record: BusinessRecord): Promise<BusinessRecord>
+  update(id: string, patch: BusinessPatch): Promise<BusinessRecord>
 }
 
 export interface QueueRepository {
@@ -106,6 +131,8 @@ export interface TicketRepository {
   findByToken(token: string): Promise<TicketRecord | null>
   /** Tickets of one queue for one service day, oldest first. */
   listByQueueDay(queueId: string, serviceDay: string): Promise<TicketRecord[]>
+  /** A business's tickets whose service day is between `fromDay` and `toDay` (inclusive, YYYY-MM-DD). */
+  listByBusinessDays(businessId: string, fromDay: string, toDay: string): Promise<TicketRecord[]>
   /** Waiting tickets of a queue in queue order (joinedAt, then number). */
   listWaiting(queueId: string): Promise<TicketRecord[]>
   /** Next ticket number for a queue on a day. Prisma does this in a transaction. */
@@ -121,10 +148,26 @@ export interface CounterRepository {
   findById(id: string): Promise<CounterRecord | null>
   create(record: CounterRecord): Promise<CounterRecord>
   update(id: string, patch: CounterPatch): Promise<CounterRecord>
+  delete(id: string): Promise<void>
+}
+
+export interface StaffRepository {
+  listByBusiness(businessId: string): Promise<StaffRecord[]>
+  findById(id: string): Promise<StaffRecord | null>
+  findByEmail(businessId: string, email: string): Promise<StaffRecord | null>
+  create(record: StaffRecord): Promise<StaffRecord>
+  update(id: string, patch: StaffPatch): Promise<StaffRecord>
+  delete(id: string): Promise<void>
+}
+
+export interface ContactRepository {
+  create(record: ContactRecord): Promise<ContactRecord>
 }
 
 export interface FeedbackRepository {
   findByTicket(ticketId: string): Promise<FeedbackRecord | null>
+  /** A business's feedback created at or after `since`. */
+  listByBusinessSince(businessId: string, since: Date): Promise<FeedbackRecord[]>
   create(record: FeedbackRecord): Promise<FeedbackRecord>
 }
 
@@ -133,7 +176,9 @@ export interface Repositories {
   queues: QueueRepository
   tickets: TicketRepository
   counters: CounterRepository
+  staff: StaffRepository
   feedback: FeedbackRepository
+  contacts: ContactRepository
 }
 
 export interface Clock {
