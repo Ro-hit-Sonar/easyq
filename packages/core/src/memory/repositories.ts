@@ -1,5 +1,8 @@
 import type {
+  BusinessPatch,
   BusinessRecord,
+  ContactRecord,
+  ContactRepository,
   BusinessRepository,
   CounterPatch,
   CounterRecord,
@@ -10,6 +13,9 @@ import type {
   QueueRecord,
   QueueRepository,
   Repositories,
+  StaffPatch,
+  StaffRecord,
+  StaffRepository,
   TicketPatch,
   TicketRecord,
   TicketRepository,
@@ -37,6 +43,14 @@ export class InMemoryBusinessRepository implements BusinessRepository {
   async create(record: BusinessRecord) {
     this.rows.set(record.id, clone(record))
     return clone(record)
+  }
+
+  async update(id: string, patch: BusinessPatch) {
+    const row = this.rows.get(id)
+    if (!row) throw notFound("Business")
+    const next = { ...row, ...patch }
+    this.rows.set(id, next)
+    return clone(next)
   }
 }
 
@@ -94,6 +108,13 @@ export class InMemoryTicketRepository implements TicketRepository {
   async listByQueueDay(queueId: string, serviceDay: string) {
     return [...this.rows.values()]
       .filter((t) => t.queueId === queueId && t.serviceDay === serviceDay)
+      .sort(byQueueOrder)
+      .map(clone)
+  }
+
+  async listByBusinessDays(businessId: string, fromDay: string, toDay: string) {
+    return [...this.rows.values()]
+      .filter((t) => t.businessId === businessId && t.serviceDay >= fromDay && t.serviceDay <= toDay)
       .sort(byQueueOrder)
       .map(clone)
   }
@@ -162,6 +183,58 @@ export class InMemoryCounterRepository implements CounterRepository {
     this.rows.set(id, next)
     return clone(next)
   }
+
+  async delete(id: string) {
+    this.rows.delete(id)
+  }
+}
+
+export class InMemoryStaffRepository implements StaffRepository {
+  private readonly rows = new Map<string, StaffRecord>()
+
+  async listByBusiness(businessId: string) {
+    return [...this.rows.values()]
+      .filter((s) => s.businessId === businessId)
+      .sort((a, b) => a.invitedAt.getTime() - b.invitedAt.getTime())
+      .map(clone)
+  }
+
+  async findById(id: string) {
+    const row = this.rows.get(id)
+    return row ? clone(row) : null
+  }
+
+  async findByEmail(businessId: string, email: string) {
+    const lower = email.toLowerCase()
+    const row = [...this.rows.values()].find((s) => s.businessId === businessId && s.email.toLowerCase() === lower)
+    return row ? clone(row) : null
+  }
+
+  async create(record: StaffRecord) {
+    this.rows.set(record.id, clone(record))
+    return clone(record)
+  }
+
+  async update(id: string, patch: StaffPatch) {
+    const row = this.rows.get(id)
+    if (!row) throw notFound("Staff member")
+    const next = { ...row, ...patch }
+    this.rows.set(id, next)
+    return clone(next)
+  }
+
+  async delete(id: string) {
+    this.rows.delete(id)
+  }
+}
+
+export class InMemoryContactRepository implements ContactRepository {
+  readonly rows: ContactRecord[] = []
+
+  async create(record: ContactRecord) {
+    this.rows.push(clone(record))
+    return clone(record)
+  }
 }
 
 export class InMemoryFeedbackRepository implements FeedbackRepository {
@@ -170,6 +243,10 @@ export class InMemoryFeedbackRepository implements FeedbackRepository {
   async findByTicket(ticketId: string) {
     const row = [...this.rows.values()].find((f) => f.ticketId === ticketId)
     return row ? clone(row) : null
+  }
+
+  async listByBusinessSince(businessId: string, since: Date) {
+    return [...this.rows.values()].filter((f) => f.businessId === businessId && f.createdAt >= since).map(clone)
   }
 
   async create(record: FeedbackRecord) {
@@ -185,6 +262,8 @@ export function createInMemoryRepositories(): Repositories {
     queues: new InMemoryQueueRepository(),
     tickets: new InMemoryTicketRepository(),
     counters: new InMemoryCounterRepository(),
+    staff: new InMemoryStaffRepository(),
     feedback: new InMemoryFeedbackRepository(),
+    contacts: new InMemoryContactRepository(),
   }
 }

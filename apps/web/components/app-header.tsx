@@ -5,14 +5,24 @@ import { ChevronDown } from "lucide-react";
 
 import { EasyQLogo } from "@/components/easyq-logo";
 import { Button } from "@/components/ui/button";
+import { useLive } from "@/hooks/use-live";
+import { api } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join("") || "Q";
+
 const TABS = [
-  { label: "Overview", href: "/dashboard" },
+  { label: "Overview", href: "/dashboard/overview" },
   { label: "Queues", href: "/dashboard" },
-  { label: "Staff", href: "/dashboard" },
-  { label: "Settings", href: "/dashboard" },
-  { label: "Billing", href: "/dashboard" },
+  { label: "Staff", href: "/dashboard/staff" },
+  { label: "Settings", href: "/dashboard/settings" },
+  { label: "Billing", href: "/dashboard/billing" },
 ];
 
 /**
@@ -21,20 +31,20 @@ const TABS = [
  */
 export function AppHeader({
   active = "Queues",
-  orgName = "City Clinic",
-  orgInitials = "CC",
   userInitials = "NA",
   action,
 }: {
   active?: string;
-  orgName?: string;
-  orgInitials?: string;
   userInitials?: string;
   action?: React.ReactNode;
 }) {
+  // The business name for the org pill; refreshed rarely, it only changes in Settings.
+  const { data } = useLive(() => api.business.get(), 60_000);
+  const orgName = data?.business.name ?? "Your business";
+  const orgInitials = initials(orgName);
   return (
     <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-3 px-4 sm:px-6">
+      <div className="mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6 md:flex-nowrap md:py-0">
         <Link href="/" className="shrink-0">
           <EasyQLogo markClassName="h-5 w-5" />
         </Link>
@@ -50,13 +60,14 @@ export function AppHeader({
           <ChevronDown className="h-3.5 w-3.5 text-slate" />
         </button>
 
-        <nav className="mx-auto hidden items-center gap-1 rounded-full bg-white p-1 shadow-sm md:flex">
+        <nav aria-label="Admin" className="order-last mx-auto flex w-full items-center gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-sm md:order-none md:w-auto">
           {TABS.map((tab) => (
             <Link
               key={tab.label}
               href={tab.href}
+              aria-current={active === tab.label ? "page" : undefined}
               className={cn(
-                "rounded-full px-4 py-1.5 text-label transition-colors",
+                "shrink-0 rounded-full px-4 py-1.5 text-label transition-colors",
                 active === tab.label
                   ? "bg-lime text-ink"
                   : "text-slate hover:text-ink"

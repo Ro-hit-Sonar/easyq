@@ -47,15 +47,15 @@ export function holdExpiresAt(calledAt: Date | null, holdTimeSeconds: number): D
 
 /**
  * Average minutes from call to served over today's most recent services,
- * falling back to DEFAULT_SERVICE_MINUTES when nobody has been served yet.
+ * falling back to the queue's expected minutes (or DEFAULT_SERVICE_MINUTES) when nobody has been served yet.
  */
-export function averageServiceMinutes(today: TicketRecord[]): number {
+export function averageServiceMinutes(today: TicketRecord[], fallback = DEFAULT_SERVICE_MINUTES): number {
   const durations = today
     .filter((t) => t.status === "served" && t.calledAt && t.servedAt)
     .sort((a, b) => b.servedAt!.getTime() - a.servedAt!.getTime())
     .slice(0, SERVICE_SAMPLE)
     .map((t) => (t.servedAt!.getTime() - t.calledAt!.getTime()) / 60_000)
-  if (durations.length === 0) return DEFAULT_SERVICE_MINUTES
+  if (durations.length === 0) return fallback
   const avg = durations.reduce((sum, d) => sum + d, 0) / durations.length
   return Math.max(1, avg)
 }

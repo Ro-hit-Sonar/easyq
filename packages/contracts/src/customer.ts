@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { Id, PublicQueue, PublicTicket, PublicVenue } from "./common"
+import { BusinessKind, Id, PublicQueue, PublicTicket, PublicVenue } from "./common"
 
 const PersonName = z.string().trim().min(1, "Name is required").max(60)
 
@@ -26,3 +26,13 @@ export const FeedbackBody = z.object({
 
 /** Tags a customer can pick on the feedback screen. */
 export const FEEDBACK_TAGS = ["Short wait", "Clear updates", "Friendly staff", "Easy to join", "Took too long", "Confusing"] as const
+
+/** "Book a demo" from the contact page. */
+export const ContactBody = z.object({
+  name: PersonName,
+  email: z.string().trim().email("Check the email address"),
+  businessName: z.string().trim().min(1, "Business name is required").max(80),
+  kind: BusinessKind,
+  locations: z.enum(["1", "2-5", "6-20", "20+"]),
+  message: z.string().trim().max(1000).optional(),
+})

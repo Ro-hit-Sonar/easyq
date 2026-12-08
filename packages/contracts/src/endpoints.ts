@@ -22,6 +22,7 @@ export const endpoints = {
   rejoin: endpoint({ method: "POST", path: "/v1/public/tickets/:token/rejoin", access: "public", params: C.TokenParams, response: C.TicketResponse }),
   subscribePush: endpoint({ method: "POST", path: "/v1/public/tickets/:token/push", access: "public", params: C.TokenParams, body: C.PushSubscriptionBody, response: Ok }),
   moveBack: endpoint({ method: "POST", path: "/v1/public/tickets/:token/move-back", access: "public", params: C.TokenParams, response: C.TicketResponse }),
+  contact: endpoint({ method: "POST", path: "/v1/public/contact", access: "public", body: C.ContactBody, response: Ok }),
   sendFeedback: endpoint({ method: "POST", path: "/v1/public/tickets/:token/feedback", access: "public", params: C.TokenParams, body: C.FeedbackBody, response: Ok }),
 
   // Queues · owner, staff
@@ -40,6 +41,7 @@ export const endpoints = {
 
   // Business · owner
   getBusiness: endpoint({ method: "GET", path: "/v1/business", access: "owner", response: B.GetBusinessResponse }),
+  updateBusiness: endpoint({ method: "PATCH", path: "/v1/business", access: "owner", body: B.UpdateBusinessBody, response: B.BusinessResponse }),
   updateSettings: endpoint({ method: "PATCH", path: "/v1/business/settings", access: "owner", body: B.UpdateSettingsBody, response: B.SettingsResponse }),
   onboarding: endpoint({ method: "POST", path: "/v1/onboarding", access: "owner", body: B.OnboardingBody, response: B.OnboardingResponse }),
   listCounters: endpoint({ method: "GET", path: "/v1/counters", access: "staff", response: B.ListCountersResponse }),

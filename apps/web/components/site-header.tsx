@@ -7,12 +7,15 @@ import { Menu, X } from "lucide-react";
 import { EasyQMark } from "@/components/easyq-logo";
 import { cn } from "@/lib/utils";
 
+/** Links from `SiteNav.dc.html`. Pages mark themselves with `activeLabel`. */
 const NAV_LINKS = [
-  { label: "Product", href: "/#product" },
-  { label: "How it works", href: "/#how-it-works" },
-  { label: "Use cases", href: "/#use-cases" },
-  { label: "Pricing", href: "/#pricing" },
-];
+  { label: "Product", href: "/" },
+  { label: "Use cases", href: "/use-cases" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Contact", href: "/contact" },
+] as const;
+
+export type SiteNavLabel = (typeof NAV_LINKS)[number]["label"];
 
 /**
  * The marketing nav from `Main.dc.html`: a white logo pill with the lime
@@ -24,7 +27,8 @@ export function SiteHeader({
   activeLabel,
   tone = "over-photo",
 }: {
-  activeLabel?: string;
+  /** The link drawn with the lime pill; omit on pages outside the nav. */
+  activeLabel?: SiteNavLabel;
   /** "solid" gives it a surface background for pages with no hero photo. */
   tone?: "over-photo" | "solid";
 }) {
@@ -54,6 +58,7 @@ export function SiteHeader({
             <Link
               key={link.label}
               href={link.href}
+              aria-current={activeLabel === link.label ? "page" : undefined}
               className={cn(
                 "rounded-full px-4 py-2.5 text-[15px] font-medium text-ink transition-colors",
                 activeLabel === link.label ? "bg-lime" : "hover:text-indigo",
@@ -72,7 +77,7 @@ export function SiteHeader({
             Log in
           </Link>
           <Link
-            href="/dashboard"
+            href="/setup"
             className="flex h-12 items-center rounded-full bg-ink px-[22px] text-[15px] font-semibold text-white"
           >
             Get started
@@ -104,7 +109,11 @@ export function SiteHeader({
                 key={link.label}
                 href={link.href}
                 onClick={() => setMenuOpen(false)}
-                className="block rounded-field px-4 py-3 text-[15px] font-medium text-ink hover:bg-surface"
+                aria-current={activeLabel === link.label ? "page" : undefined}
+                className={cn(
+                  "block rounded-field px-4 py-3 text-[15px] font-medium text-ink",
+                  activeLabel === link.label ? "bg-lime" : "hover:bg-surface",
+                )}
               >
                 {link.label}
               </Link>

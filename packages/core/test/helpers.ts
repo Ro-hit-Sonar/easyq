@@ -41,7 +41,10 @@ export async function setup() {
       name: `Business ${id}`,
       slug: id,
       timezone: "Asia/Kolkata",
+      kind: "clinic",
+      address: "",
       isDemo: false,
+      displayKey: `key-${id}`,
       settings: { ...DEFAULT_SETTINGS },
       createdAt: clock.now(),
     })

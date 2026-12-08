@@ -1,5 +1,5 @@
-import type { Business, Counter, PublicQueue, PublicTicket, Queue, Ticket } from "@easyq/contracts"
-import type { BusinessRecord, CounterRecord, QueueRecord, TicketRecord } from "./ports"
+import type { Business, Counter, Staff, PublicQueue, PublicTicket, Queue, Ticket } from "@easyq/contracts"
+import type { BusinessRecord, CounterRecord, StaffRecord, QueueRecord, TicketRecord } from "./ports"
 import { canMoveBack } from "./rules/staff"
 import {
   averageServiceMinutes,
@@ -16,7 +16,16 @@ const iso = (d: Date | null) => (d ? d.toISOString() : null)
 export const displayNumber = (prefix: string, number: number) => `${prefix}-${String(number).padStart(2, "0")}`
 
 export function toBusiness(b: BusinessRecord): Business {
-  return { id: b.id, name: b.name, slug: b.slug, timezone: b.timezone, isDemo: b.isDemo, createdAt: b.createdAt.toISOString() }
+  return {
+    id: b.id,
+    name: b.name,
+    slug: b.slug,
+    kind: b.kind,
+    address: b.address,
+    timezone: b.timezone,
+    isDemo: b.isDemo,
+    createdAt: b.createdAt.toISOString(),
+  }
 }
 
 export function toQueue(q: QueueRecord): Queue {
@@ -28,6 +37,7 @@ export function toQueue(q: QueueRecord): Queue {
     prefix: q.prefix,
     isOpen: q.isOpen,
     maxSize: q.maxSize,
+    serviceMinutes: q.serviceMinutes,
     createdAt: q.createdAt.toISOString(),
   }
 }
@@ -52,6 +62,19 @@ export function toCounter(c: CounterRecord): Counter {
   return { id: c.id, businessId: c.businessId, name: c.name, queueIds: c.queueIds, isActive: c.isActive, isPaused: c.isPaused }
 }
 
+export function toStaff(s: StaffRecord): Staff {
+  return {
+    id: s.id,
+    businessId: s.businessId,
+    name: s.name,
+    email: s.email,
+    role: s.role,
+    counterId: s.counterId,
+    status: s.status,
+    lastActiveAt: iso(s.lastActiveAt),
+  }
+}
+
 /** Everything the public views are computed from: one queue's state right now. */
 export interface QueueSnapshot {
   queue: QueueRecord
@@ -74,7 +97,7 @@ export function toPublicTicket(
   const { settings } = business
   const index = t.status === "waiting" ? waiting.findIndex((w) => w.id === t.id) : -1
   const position = index >= 0 ? index + 1 : null
-  const avg = averageServiceMinutes(today)
+  const avg = averageServiceMinutes(today, queue.serviceMinutes)
   const serving = latestCalled(today)
   return {
     token: t.token,
@@ -122,7 +145,7 @@ export function toPublicQueue(snap: QueueSnapshot): PublicQueue {
     isFull: limit !== null && waiting.length >= limit,
     waitingCount: waiting.length,
     nowServing: serving ? displayNumber(queue.prefix, serving.number) : null,
-    estimatedWaitMinutes: estimateWaitMinutes(waiting.length, averageServiceMinutes(today)),
+    estimatedWaitMinutes: estimateWaitMinutes(waiting.length, averageServiceMinutes(today, queue.serviceMinutes)),
     opensAt: queue.isOpen ? null : iso(nextOpening(business.settings.openingHours, now, business.timezone)),
   }
 }

@@ -208,3 +208,104 @@ Branch: `session-03-counter-dashboard`
 - Settings: hold time, almost-your-turn position, move-back places, max size, opening hours, welcome message (`GET /v1/business`, `PATCH /v1/business/settings`).
 - Analytics overview (served, average wait, no-shows, customers per hour, live counters) and the TV display page.
 - Pricing (fix the header link), Use cases, Contact form, Privacy and Terms.
+
+---
+
+## Session 4: setup, settings, insights and marketing pages (2026-12-08)
+
+Branch: `session-04-setup-settings-insights`. It branched from `session-03-counter-dashboard` because PR #5 was not merged yet.
+
+### Built
+- **`/setup`** (Onboarding frames, steps 1–5):
+  - Step 1, account: shown as already done for the demo owner.
+  - Step 2, business: name, type pills, address, opening-hours preset.
+  - Step 3, services and counters: each service has a letter and "~N min each"; each counter has letter toggles for the services it serves.
+  - Step 4, invite team: email plus role.
+  - Steps 2–4 are checked against `OnboardingBody` and sent together when you press "Send invites".
+  - Step 5, "You're live": the lime poster with a real QR code, Download poster (a 1240×1754 PNG drawn on a canvas, `lib/poster.ts`), Table stand and Copy link.
+- **Dashboard tabs** (the `AppHeader` tabs now route, and the header shows the real business name):
+  - **Overview:**
+    - Range: Today / Week / Month.
+    - KPI cards for served, average wait, no-shows and waiting now, each with a comparison to the previous period.
+    - Customers per hour.
+    - Live now: counters and queues, with status pills.
+    - Rating and its tags.
+    - Wait time vs your target.
+  - **Queues:** the Counters grid from the AdminQueues frame (status, staff member, services, what is being served now), plus add and delete counter.
+  - **Staff:** the team table, with role and counter changes in place, an invite dialog, and remove with a confirm step.
+  - **Settings:** editable versions of the frame's cards.
+    - Queue rules: hold time, almost-your-turn position, move-back places, max size, target wait.
+    - Notifications: web push alerts, counter sound.
+    - Join page: business name, type and address, welcome message, the join link and the TV display link.
+    - Opening hours: per-day toggle and times.
+    - One Save / Discard.
+  - **Billing:** "Free beta" plan, usage, and the plan cards. There are no payments.
+- **`/dashboard/printables`:** wall poster, table stand, one counter sign per counter, and a window sticker. All use real QR codes. You can download the poster or print everything (print CSS, one item per page).
+- **`/display/[businessId]?key=`** (TV): ticking clock; "Now serving" cards, where the newest call within the last minute is the lime "Just called" card; the next waiting tickets; a QR to join; average wait. It polls every 5 s. A wrong key shows "This display link is out of date". The demo link is `/display/demo-business?key=demo-display`.
+- **Marketing** (built by a helper agent and reviewed in the browser):
+  - `/pricing`: monthly/yearly toggle, 3 plans, FAQ accordion.
+  - `/use-cases`.
+  - `/contact`: a real form that posts to the new contact endpoint, with field errors and a thank-you state.
+  - `/privacy` and `/terms`, sharing a sidebar layout.
+  - Header and footer links fixed: Pricing now goes to `/pricing` instead of the footer, and Get started goes to `/setup`.
+- **Counter screen:** a chime when the called customer checks in, if "Sound on counter screen" is on (`lib/chime.ts`, Web Audio).
+- **API handlers** (all thin):
+  - `GET`/`PATCH /v1/business`, `PATCH /v1/business/settings`, `POST /v1/onboarding`
+  - `POST /v1/counters`, `DELETE /v1/counters/:id`
+  - staff list, invite, update, remove
+  - `GET /v1/analytics/overview?range=`
+  - `GET /v1/display/:businessId?key=`
+  - new: `POST /v1/public/contact`
+  - Only `…/push` still returns 501 (session 7).
+- **Contract changes:**
+  - `Business.kind` and `address`; `Queue.serviceMinutes`.
+  - Settings gain `targetWaitMinutes`, `pushAlerts` and `counterSound`.
+  - Role gains `manager`; `Staff.lastActiveAt`.
+  - `GetBusinessResponse.displayKey`; new onboarding body.
+  - Richer `AnalyticsOverview` (previous period, peak wait, rating, live counters and queues).
+  - Richer `DisplayView`; `ContactBody`.
+- **Core:**
+  - Services: `BusinessService`, `StaffService`, `OnboardingService`, `InsightsService`, `DisplayService`, `ContactService`, plus counter create and remove.
+  - Counter names must be unique within a business.
+  - `rules/insights.ts`: range days, totals, per hour, peak wait, rating summary, queue load, counter status.
+  - New ports, with in-memory versions: staff, contacts, business update, tickets by business and days, feedback since a date.
+- **Seed:** the demo has an address, opening hours Mon–Sat 9–6, display key `demo-display`, a team of five (owner Neha Arora, Priya, Arjun the manager, Sara, and Vikram, who is invited), and per-service minutes.
+- **Tests:** 108 in total (previously 87).
+  - core: 89
+  - web handlers: 11
+  - contracts: 5
+  - db: 3
+
+### Decisions
+- **No SMS or WhatsApp (rule 1):** the frames' SMS/WhatsApp copy in Pricing, Settings, Billing, Legal, Use cases and the table stand was rewritten to refer to the live ticket page and web push. The **Notifications** frame, a sheet of SMS/WhatsApp message copy, gets no page.
+- **Onboarding** configures the signed-in owner's business. A new business gets a slug made from its name; the demo keeps `easyq-demo` so its posters keep working. Invites for emails already on the team are skipped, and new services get the next free ticket letters.
+- **Setup step 1 (account)** is shown as done; real accounts arrive in session 6. Invites are recorded as "invited", and no email is sent until then.
+- **`serviceMinutes` per service** is the wait-estimate fallback until a real average exists for the day (previously a fixed 5 min).
+- **Overview:**
+  - "Today" compares with the same weekday last week; Week and Month compare with the period before.
+  - The average wait is measured from joining to being called.
+  - The no-show rate is out of called tickets.
+  - A queue is "Busy" when more than 3 people are waiting per open counter.
+  - Owners and managers can read it.
+- **The Counters grid** gets status and staff from the overview's `liveCounters`, so the UI derives nothing itself.
+- **TV display:** guarded by a per-business key; it shows numbers, never names, and is not rate limited.
+- **Counter sound:** staff can't read business settings until session 6, so the counter screen treats the sound as on if that read fails.
+- **Billing:** read-only "Free beta"; no payment provider.
+
+### Known issues / notes
+- Running `/setup` on the demo adds services and counters to the demo; they live in memory until restart.
+- `lastActiveAt` is only set by the seed. Session 6 sign-ins will keep it updated.
+- The settings toggles store `pushAlerts`, but push itself is session 7.
+- The display key can't be rotated from the UI yet.
+
+### Next session
+**Session 5: database.** Supabase + Prisma schema and migrations, matching every port in `packages/core/src/ports.ts`:
+- businesses (with settings and display key)
+- queues
+- tickets
+- counters
+- staff
+- feedback
+- contacts
+
+Prisma repositories replace the in-memory ones in `apps/web/lib/server/services.ts` (one line), and the demo seed moves to a Prisma seed script. Every existing service test keeps running on the in-memory fakes; add repository tests against a local database.

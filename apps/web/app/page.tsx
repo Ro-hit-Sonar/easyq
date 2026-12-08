@@ -81,7 +81,7 @@ export default function HomePage() {
 
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
-              href="/dashboard"
+              href="/setup"
               className="flex h-14 items-center gap-2.5 rounded-full bg-lime py-0 pl-[26px] pr-3 text-[17px] font-semibold text-ink"
             >
               Create your queue
@@ -370,10 +370,8 @@ export default function HomePage() {
       </section>
 
       {/* ===================================================== 5 · Footer */}
-      <div id="pricing">
-        <CtaBand />
-        <SiteFooter />
-      </div>
+      <CtaBand />
+      <SiteFooter />
     </div>
   );
 }

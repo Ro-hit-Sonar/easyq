@@ -4,6 +4,7 @@ import { type Actor, assertOwner, assertSameBusiness } from "../actor"
 import { AppError, notFound } from "../errors"
 import { toPublicQueue, toQueue, toTicket } from "../mappers"
 import type { BusinessRecord, QueueRecord } from "../ports"
+import { DEFAULT_SERVICE_MINUTES } from "../rules/customer"
 import { averageWaitMinutes } from "../rules/staff"
 import { serviceDay } from "../time"
 import type { ServiceDeps } from "./deps"
@@ -63,6 +64,7 @@ export class QueueService {
       prefix,
       isOpen: true,
       maxSize: input.maxSize ?? null,
+      serviceMinutes: input.serviceMinutes ?? DEFAULT_SERVICE_MINUTES,
       createdAt: this.deps.clock.now(),
     }
     await queues.create(record)
@@ -74,7 +76,7 @@ export class QueueService {
   async update(actor: Actor, id: string, input: z.output<typeof UpdateQueueBody>): Promise<Queue> {
     const queue = await this.queue(id)
     assertSameBusiness(actor, queue.businessId)
-    if (input.name !== undefined || input.maxSize !== undefined) assertOwner(actor)
+    if (input.name !== undefined || input.maxSize !== undefined || input.serviceMinutes !== undefined) assertOwner(actor)
     const updated = await this.deps.repos.queues.update(id, input)
     this.deps.logger.info("queue.updated", { queueId: id, fields: Object.keys(input) })
     return toQueue(updated)

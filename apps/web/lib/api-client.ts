@@ -85,6 +85,7 @@ export const api = {
     moveBack: (token: string) => call(E.moveBack, { params: { token } }),
     subscribePush: (token: string, body: Body<typeof E.subscribePush>) => call(E.subscribePush, { params: { token }, body }),
     sendFeedback: (token: string, body: Body<typeof E.sendFeedback>) => call(E.sendFeedback, { params: { token }, body }),
+    contact: (body: Body<typeof E.contact>) => call(E.contact, { body }),
   },
   queues: {
     list: () => call(E.listQueues, {}),
@@ -102,6 +103,7 @@ export const api = {
   },
   business: {
     get: () => call(E.getBusiness, {}),
+    update: (body: Body<typeof E.updateBusiness>) => call(E.updateBusiness, { body }),
     updateSettings: (body: Body<typeof E.updateSettings>) => call(E.updateSettings, { body }),
     onboarding: (body: Body<typeof E.onboarding>) => call(E.onboarding, { body }),
   },
