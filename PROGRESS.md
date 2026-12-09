@@ -665,9 +665,10 @@ Branches: `session-09-launch` (PR #11) and `session-09-followup`
 - **Deploy:** https://easyq.rohittech.in on Vercel (root directory `apps/web`); easyq-psi.vercel.app also works.
 - **README rewritten:** live link, the 45-second film, screenshots, a Mermaid architecture diagram, queue rules, how to run it, and the tests.
 - **Demo always serving** (follow-up):
-  - If a minute ends with nobody called or being served anywhere in a demo business, one free simulated counter calls from its longest line, ignoring the floor, and one new customer joins in their place.
+  - The last customer being served in a demo business stays at the counter until someone else can be called, so the daily volume is unchanged; the seed test checks it.
+  - If nobody is called or being served at all (a no-show, or a fresh start), one free counter calls anyway and a new customer joins in their place.
   - A new test runs 60 minutes at 03:00 IST and requires someone being served every minute, with 8 or more waiting.
-- **Tests:** 336 in total (core 136, db 158, web 27, auth 6, push 4, contracts 5), plus 22 contract tests, 4 e2e specs and 6 smoke checks.
+- **Tests:** 337 in total (core 136, db 159, web 27, auth 6, push 4, contracts 5), plus 22 contract tests, 4 e2e specs and 6 smoke checks.
 
 ### Decisions
 - **Hosted Supabase Auth with a local Postgres for the HTTP suites.** There's no Docker on this machine, so no local Supabase. The server under test never points at Supabase's database, and the fixed e2e accounts are re-created when missing.
@@ -677,11 +678,14 @@ Branches: `session-09-launch` (PR #11) and `session-09-followup`
 
 ### Findings
 - **pg_cron ticks were getting 401 in production,** because Vercel had no `JOB_SECRET` (and no VAPID keys), so the demo had stopped moving. After the env vars were added, every tick since the deploy has returned 200.
-- **The demo looked idle at quiet hours.** Arrivals only topped lines up to their floor and counters only called above it, so with about 0.06 arrivals a minute at night the lines sat at 8 and nobody was ever called. The follow-up above fixes it. Night volume goes up by roughly 20% over the 185 a day the history uses.
+- **The demo looked idle at quiet hours.** Arrivals only topped lines up to their floor and counters only called above it, so with about 0.06 arrivals a minute at night the lines sat at 8 and nobody was ever called. The follow-up above fixes it.
+  - A first attempt called someone whenever nobody was being served. That raised two months of history from about 11,300 to 16,400 tickets, and the seed test caught it in CI.
+  - Holding the last customer instead keeps the volume where it was.
 
 ### Known issues / notes
 - **The `next dev` reload loop is still there.** Check UI on `pnpm build && next start`.
 - **The contract and e2e suites need `pnpm build` first;** they don't build anything themselves.
+- **Turbo caches `@easyq/db`'s tests when only `packages/core` changes,** so run `pnpm test --force` after changing the simulation.
 - **A failed typecheck right after deleting a route** comes from Next's stale `.next/types`; `pnpm build` regenerates them.
 
 ### Next session
