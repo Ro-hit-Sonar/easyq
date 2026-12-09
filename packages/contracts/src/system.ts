@@ -3,6 +3,8 @@ import { IsoDateTime } from "./common"
 
 export const HealthResponse = z.object({
   status: z.literal("ok"),
+  /** The API reached the database. */
+  database: z.literal("ok"),
   time: IsoDateTime,
 })
 

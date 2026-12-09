@@ -226,7 +226,13 @@ export interface PushSubscriptionRepository {
   delete(id: string): Promise<void>
 }
 
+/** The database itself. `ping` makes one round trip, so health checks keep Supabase awake. */
+export interface SystemRepository {
+  ping(): Promise<void>
+}
+
 export interface Repositories {
+  system: SystemRepository
   businesses: BusinessRepository
   queues: QueueRepository
   tickets: TicketRepository
