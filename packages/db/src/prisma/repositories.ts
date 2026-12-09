@@ -11,6 +11,9 @@ import {
   type CounterRepository,
   type FeedbackRecord,
   type FeedbackRepository,
+  type PushAlertKind,
+  type PushSubscriptionRecord,
+  type PushSubscriptionRepository,
   type QueuePatch,
   type QueueRecord,
   type QueueRepository,
@@ -27,6 +30,7 @@ import type {
   Business as BusinessRow,
   Counter as CounterRow,
   Feedback as FeedbackRow,
+  PushSubscription as PushSubscriptionRow,
   Queue as QueueRow,
   Settings as SettingsRow,
   Staff as StaffRow,
@@ -134,6 +138,18 @@ const toFeedback = (row: FeedbackRow): FeedbackRecord => ({
   tags: row.tags,
   comment: row.comment,
   createdAt: row.createdAt,
+})
+
+const toPushSubscription = (row: PushSubscriptionRow): PushSubscriptionRecord => ({
+  id: row.id,
+  businessId: row.businessId,
+  ticketId: row.ticketId,
+  endpoint: row.endpoint,
+  p256dh: row.p256dh,
+  auth: row.auth,
+  createdAt: row.createdAt,
+  almostSentAt: row.almostSentAt,
+  turnSentAt: row.turnSentAt,
 })
 
 /** Prisma's "record to update not found" becomes the same NOT_FOUND the in-memory repositories throw. */
@@ -286,6 +302,20 @@ export class PrismaTicketRepository implements TicketRepository {
     })
   }
 
+  async listAwaitingCheckIn() {
+    const rows = await this.db.ticket.findMany({ where: { status: "called", checkedInAt: null }, orderBy: { calledAt: "asc" } })
+    return rows.map(toTicket)
+  }
+
+  /** One conditional UPDATE: a check-in or "call again" committed first makes it match nothing. */
+  async expireHold(id: string, calledAt: Date, patch: TicketPatch) {
+    const { count } = await this.db.ticket.updateMany({
+      where: { id, status: "called", checkedInAt: null, calledAt },
+      data: patch,
+    })
+    return count === 1 ? this.findById(id) : null
+  }
+
   async create(record: TicketRecord) {
     return toTicket(await this.db.ticket.create({ data: { ...record, serviceDay: toDate(record.serviceDay) } }))
   }
@@ -421,6 +451,36 @@ export class PrismaFeedbackRepository implements FeedbackRepository {
   }
 }
 
+export class PrismaPushSubscriptionRepository implements PushSubscriptionRepository {
+  constructor(private readonly db: PrismaClient) {}
+
+  async upsert(record: PushSubscriptionRecord) {
+    const { id, endpoint, ...rest } = record
+    return toPushSubscription(
+      await this.db.pushSubscription.upsert({ where: { endpoint }, create: record, update: { ...rest } }),
+    )
+  }
+
+  async listByTickets(ticketIds: string[]) {
+    if (ticketIds.length === 0) return []
+    const rows = await this.db.pushSubscription.findMany({ where: { ticketId: { in: ticketIds } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] })
+    return rows.map(toPushSubscription)
+  }
+
+  /** `UPDATE … WHERE <kind>_sent_at IS NULL`: only one caller ever gets true. */
+  async claim(id: string, kind: PushAlertKind, at: Date) {
+    const { count } =
+      kind === "almost"
+        ? await this.db.pushSubscription.updateMany({ where: { id, almostSentAt: null }, data: { almostSentAt: at } })
+        : await this.db.pushSubscription.updateMany({ where: { id, turnSentAt: null }, data: { turnSentAt: at } })
+    return count === 1
+  }
+
+  async delete(id: string) {
+    await this.db.pushSubscription.deleteMany({ where: { id } })
+  }
+}
+
 /** Prisma-backed repositories: the same interfaces as `createInMemoryRepositories()`. */
 export function createPrismaRepositories(db: PrismaClient): Repositories {
   return {
@@ -431,5 +491,6 @@ export function createPrismaRepositories(db: PrismaClient): Repositories {
     staff: new PrismaStaffRepository(db),
     feedback: new PrismaFeedbackRepository(db),
     contacts: new PrismaContactRepository(db),
+    push: new PrismaPushSubscriptionRepository(db),
   }
 }

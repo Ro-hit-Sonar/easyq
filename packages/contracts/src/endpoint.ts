@@ -5,8 +5,9 @@ export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE"
  * Who may call an endpoint. `user`: any signed-in person, even without a business yet.
  * `staff`/`owner`: a member of a business (the services decide owner vs manager vs staff).
  * `display`: the TV display key. `public`: anyone, rate limited.
+ * `internal`: scheduled jobs only, proven by the `x-job-secret` header; never in the browser's API client.
  */
-export type Access = "public" | "user" | "staff" | "owner" | "display"
+export type Access = "public" | "user" | "staff" | "owner" | "display" | "internal"
 
 type Schema = z.ZodTypeAny
 

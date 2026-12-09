@@ -4,8 +4,9 @@ import { publicEnv } from "./env"
 let client: SupabaseClient | null | undefined
 
 /**
- * The browser's Supabase client, used ONLY for signing in and out (rule 3: business data
- * goes through lib/api-client.ts). The session lives in localStorage and refreshes itself;
+ * The browser's Supabase client, used ONLY for signing in and out and for content-free
+ * "changed" signals on Realtime (lib/realtime.ts). Business data always goes through
+ * lib/api-client.ts (rule 3). The session lives in localStorage and refreshes itself;
  * the API reads the access token from the Authorization header, never from cookies.
  * Null when the project isn't configured.
  */

@@ -7,6 +7,7 @@ import { EasyQMark } from "@/components/easyq-logo"
 import { useLive } from "@/hooks/use-live"
 import { useOrigin, useQr } from "@/hooks/use-qr"
 import { api } from "@/lib/api-client"
+import { queueTopic } from "@/lib/realtime"
 import { cn } from "@/lib/utils"
 
 /** A call newer than this gets the lime "Just called" card. */
@@ -16,7 +17,16 @@ const JUST_CALLED_MS = 60_000
 export default function DisplayPage() {
   const { businessId } = useParams<{ businessId: string }>()
   const key = useSearchParams().get("key") ?? ""
-  const { data, connection, errorCode } = useLive(() => api.insights.display(businessId, key).then((r) => r.display), 5_000, [businessId, key])
+  // Each queue's realtime channel triggers a re-fetch; anyone may listen (the message is empty).
+  const [topics, setTopics] = useState<string[]>([])
+  const { data, connection, errorCode } = useLive(
+    () => api.insights.display(businessId, key).then((r) => r.display),
+    5_000,
+    [businessId, key],
+    topics,
+  )
+  const queueIds = data?.queues.map((q) => q.id).join(",") ?? ""
+  useEffect(() => setTopics(queueIds ? queueIds.split(",").map(queueTopic) : []), [queueIds])
 
   if (!data) {
     const bad = errorCode === "UNAUTHORIZED" || errorCode === "VALIDATION" || errorCode === "NOT_FOUND"

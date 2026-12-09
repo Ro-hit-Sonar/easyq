@@ -1,4 +1,5 @@
 import { bearerToken, createSupabaseVerifier } from "@easyq/auth"
+import { createWebPushSender, vapidFromEnv } from "@easyq/push"
 import {
   type Actor,
   type AuthVerifier,
@@ -35,7 +36,9 @@ function build(overrides: { verifier?: AuthVerifier } = {}): Container {
   const repos: Repositories = serverEnv.DATABASE_URL
     ? createPrismaRepositories(createPrismaClient(serverEnv.DATABASE_URL))
     : createInMemoryRepositories()
-  const services = createServices(repos, { logger })
+  // Turn alerts: sent with the VAPID keys when all three are set, otherwise nothing is sent.
+  const vapid = vapidFromEnv(serverEnv)
+  const services = createServices(repos, { logger, push: vapid ? createWebPushSender(vapid) : undefined })
   const verifier =
     overrides.verifier ?? (serverEnv.SUPABASE_URL ? createSupabaseVerifier({ supabaseUrl: serverEnv.SUPABASE_URL }) : noSignIn)
   // The database is seeded once with `pnpm db:seed`; the in-memory store is seeded on every start.

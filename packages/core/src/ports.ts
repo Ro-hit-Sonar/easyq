@@ -113,6 +113,23 @@ export type StaffPatch = Partial<
   Pick<StaffRecord, "name" | "role" | "counterId" | "status" | "lastActiveAt" | "userId" | "inviteToken">
 >
 
+/** One browser that asked for turn alerts on a ticket. */
+export interface PushSubscriptionRecord {
+  id: string
+  businessId: string
+  ticketId: string
+  endpoint: string
+  p256dh: string
+  auth: string
+  createdAt: Date
+  /** When "almost your turn" was sent; each alert goes out once. */
+  almostSentAt: Date | null
+  /** When "it's your turn" was sent. */
+  turnSentAt: Date | null
+}
+
+export type PushAlertKind = "almost" | "turn"
+
 /** A "Book a demo" request from the contact page. */
 export type ContactRecord = z.output<typeof ContactBody> & { id: string; createdAt: Date }
 
@@ -149,6 +166,13 @@ export interface TicketRepository {
    * counters calling at once never get the same customer.
    */
   claimNext(queueId: string, patch: TicketPatch): Promise<TicketRecord | null>
+  /** Called tickets nobody has checked in yet, across every business (the minute job's input). */
+  listAwaitingCheckIn(): Promise<TicketRecord[]>
+  /**
+   * Applies `patch` only if the ticket is still called, not checked in, and was called at `calledAt`.
+   * Returns the updated ticket, or null when a check-in or "call again" got there first.
+   */
+  expireHold(id: string, calledAt: Date, patch: TicketPatch): Promise<TicketRecord | null>
   create(record: TicketRecord): Promise<TicketRecord>
   update(id: string, patch: TicketPatch): Promise<TicketRecord>
   delete(id: string): Promise<void>
@@ -185,6 +209,19 @@ export interface FeedbackRepository {
   create(record: FeedbackRecord): Promise<FeedbackRecord>
 }
 
+export interface PushSubscriptionRepository {
+  /** Saves a subscription; the same browser endpoint subscribing again replaces the old row. */
+  upsert(record: PushSubscriptionRecord): Promise<PushSubscriptionRecord>
+  /** Subscriptions of any of these tickets, oldest first (one query for a whole queue). */
+  listByTickets(ticketIds: string[]): Promise<PushSubscriptionRecord[]>
+  /**
+   * Marks an alert as sent, only if it wasn't already. Returns false when another request
+   * claimed it first, so two requests at once never send the same alert twice.
+   */
+  claim(id: string, kind: PushAlertKind, at: Date): Promise<boolean>
+  delete(id: string): Promise<void>
+}
+
 export interface Repositories {
   businesses: BusinessRepository
   queues: QueueRepository
@@ -193,7 +230,31 @@ export interface Repositories {
   staff: StaffRepository
   feedback: FeedbackRepository
   contacts: ContactRepository
+  push: PushSubscriptionRepository
 }
+
+/** What a turn alert says. */
+export interface PushMessage {
+  title: string
+  body: string
+  /** Page the notification opens. */
+  url: string
+  /** Notifications with the same tag replace each other (one per ticket). */
+  tag: string
+}
+
+/**
+ * Delivers web push. packages/push implements it with the web-push library (VAPID);
+ * tests use a fake. "gone" means the browser unsubscribed, so the subscription is deleted.
+ */
+export interface PushSender {
+  /** The VAPID public key browsers subscribe with, or null when push isn't configured. */
+  readonly publicKey: string | null
+  send(subscription: Pick<PushSubscriptionRecord, "endpoint" | "p256dh" | "auth">, message: PushMessage): Promise<"sent" | "gone">
+}
+
+/** A sender that sends nothing: used when no VAPID keys are configured. */
+export const noPush: PushSender = { publicKey: null, send: async () => "sent" }
 
 /** A person proven by a verified access token. Who they are, not what they may do. */
 export interface Identity {

@@ -9,7 +9,9 @@ import {
   type ParsedInput,
 } from "@easyq/contracts"
 import { type Actor, type Identity, isAppError, type Services } from "@easyq/core"
+import { createHash, timingSafeEqual } from "node:crypto"
 import { ZodError, type z } from "zod"
+import { jobSecret } from "./env"
 import { authenticate, getLogger, getServices } from "./services"
 import { clientKey, isRateLimited } from "./rate-limit"
 
@@ -27,6 +29,14 @@ interface HandlerContext<E extends Endpoint> {
 
 const SIGNED_IN: ReadonlySet<string> = new Set(["user", "staff", "owner"])
 const MEMBERS: ReadonlySet<string> = new Set(["staff", "owner"])
+
+/** Constant-time comparison of the job secret (hashing first makes the lengths equal). */
+function isJobSecret(given: string | null): boolean {
+  const expected = jobSecret()
+  if (!expected || !given) return false
+  const digest = (value: string) => createHash("sha256").update(value).digest()
+  return timingSafeEqual(digest(given), digest(expected))
+}
 
 const missing = (what: string) => () => {
   throw new Error(`${what} is not available on this endpoint`)
@@ -67,6 +77,10 @@ export function route<E extends Endpoint>(
       }
       // Who may call: a verified token for signed-in endpoints, and a business for member ones.
       // Which role may do what is checked by the services.
+      if (endpoint.access === "internal" && !isJobSecret(request.headers.get("x-job-secret"))) {
+        if (!jobSecret()) logger.warn("jobs.secret_not_set", { path: endpoint.path })
+        return errorResponse("UNAUTHORIZED", "Not allowed")
+      }
       let actor: () => Actor = missing("actor")
       let identity: () => Identity = missing("identity")
       if (SIGNED_IN.has(endpoint.access)) {

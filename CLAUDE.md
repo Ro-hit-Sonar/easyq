@@ -30,25 +30,37 @@ apps/web/              Next.js 16 app: pages, components, thin /api/v1 route han
   components/setup/    setup flow; components/marketing/ pricing, contact form, legal layout
   components/customer/ customer screens built from the Flow 1–8 and States frames
   components/counter/  counter panels, Up next, transfer dialog, keyboard shortcuts, queue open/close switch
-  hooks/use-ticket-live.ts  live ticket state (polling now; session 7 swaps in realtime)
-  hooks/use-staff-live.ts   live queues + counters for staff screens (same deal)
-  hooks/use-live.ts    generic polling hook every other live page uses; hooks/use-qr.ts QR images
-  lib/poster.ts        QR + A4 poster PNG rendering; lib/chime.ts counter check-in sound
+  hooks/use-ticket-live.ts  live ticket state: realtime signal on queue:<id> → re-fetch, 30 s fallback poll (5 s without realtime)
+  hooks/use-staff-live.ts   live queues + counters for staff screens (signal on business:<id>, members only)
+  hooks/use-live.ts    generic live hook every other page uses (optional `topics`); hooks/use-signals.ts debounced signals + poll rate
+  hooks/use-turn-alerts.ts  in-page alerts on "almost"/"your turn": chime, vibration, flashing tab title (rule: core turnAlert)
+  hooks/use-qr.ts      QR images
+  lib/realtime.ts      Supabase Realtime private channels carrying an empty "changed" message (never data)
+  lib/push.ts          service worker registration, permission, push subscription → api.public.subscribePush
+  components/customer/turn-alerts.tsx  "Alert me when it's my turn" card + iPhone "Add to Home Screen" guide
+  public/sw.js         service worker: shows push alerts, opens the ticket on tap
+  app/manifest.ts, app/icon.tsx (lib/app-icon.tsx), app/apple-icon.tsx   installable app (iOS needs it for push)
+  lib/poster.ts        QR + A4 poster PNG rendering; lib/chime.ts chimes (counter check-in, turn alerts; unlocked by a tap)
   lib/api-client.ts    the ONLY place the frontend calls fetch; one typed function per endpoint; sends the Bearer token
-  lib/supabase.ts      browser Supabase client, for sign-in/out ONLY (never data); lib/auth-routing.ts home per role, ?next= check
+  lib/supabase.ts      browser Supabase client, for sign-in/out and content-free realtime signals ONLY (never data); lib/auth-routing.ts home per role, ?next= check
   components/auth/     AuthProvider/useAuth (session + /v1/me), RequireAuth guard, AccountMenu, Google button
   app/login, app/auth/callback, app/reset-password, app/invite/[token]   sign-in pages; /setup step 1 is sign-up
   lib/env.ts           browser-safe env (NEXT_PUBLIC_API_URL)
-  lib/server/          server-only: env, services container (createServices), http `route()` helper, rate limit
+  lib/server/          server-only: env, services container (createServices, push sender), http `route()` helper, rate limit
+  app/api/v1/internal/jobs/tick   minute job (pg_cron → pg_net, `x-job-secret`); not in the API client
   tests/               handler tests (call the real route files)
 apps/api/              NestJS, added after session 9
 packages/auth/         Supabase access-token verifier (jose, JWKS) + `bearerToken()`; shared with NestJS later
+packages/push/         web-push (VAPID) implementation of core's PushSender port; shared with NestJS later
 packages/contracts/    zod schemas, error shape, `endpoints` list (method, path, access, params/query/body/response)
-packages/core/         services (Account, Queue, Ticket, Counter, Business, Staff, Onboarding, Insights, Display, Contact, System), repository interfaces (ports.ts),
+packages/core/         services (Account, Queue, Ticket, Counter, Business, Staff, Onboarding, Insights, Display, Contact, System,
+                       Notification — turn alerts, Job — the minute tick), repository interfaces (ports.ts, incl. PushSender),
                        AppError, Actor, logger, in-memory repositories (also the test fakes),
                        rules/ (pure functions: customer.ts — ticket stage, wait estimate, hold expiry, opening hours;
                        staff.ts — next to call, move back, average wait; insights.ts — ranges, totals, load)
-packages/db/           Prisma: prisma/schema.prisma, prisma/migrations (SQL, incl. ticket_events trigger + RLS),
+packages/db/           Prisma: prisma/schema.prisma, prisma/migrations (SQL, incl. ticket_events trigger + RLS; session 7:
+                       broadcast triggers, realtime.messages policies, easyq.tick()/easyq.nightly() + pg_cron schedules),
+                       scripts/setup-jobs.ts (`pnpm db:jobs:setup`: tick URL + secret into Supabase Vault),
                        src/prisma/ (client over pg adapter, repositories for every port), seed/demo.ts (works on any repos),
                        seed/run.ts (`pnpm db:seed`), test/db/ (Postgres-only tests; also runs core's service tests on Postgres)
 claude-design/easyQ Landing Page-project/*.dc.html   the design frames (serve the folder over HTTP to view)
@@ -64,6 +76,10 @@ Rules that follow from the layout:
 - Position is computed (`listWaiting` order: `joinedAt`, then number), never stored. Move back and transfer change `joinedAt`/`queueId`, never a stored position. Ticket numbers are per queue per service day in the business time zone. Display numbers look like `A-07`.
 - A new endpoint means: a schema and an `endpoints` entry in contracts, a service method with tests in core, a ≤15-line handler, and an `api.*` function.
 - Endpoints in the contract without a handler return 501 through `app/api/v1/[...rest]`.
+- Access `internal` = scheduled jobs: `route()` requires `x-job-secret` = `JOB_SECRET` (else 401), and the API client refuses to call it.
+- Live updates carry no data: database triggers send an empty `changed` broadcast on `queue:<id>` and `business:<id>`; pages re-fetch through the API client. Anything that changes a queue gets this for free.
+- Anything in `TicketService` that moves a queue calls `notifications.queueChanged` (alerts are sent once per ticket via an atomic claim, and never fail the action).
+- Supabase-only SQL (Realtime, pg_cron, pg_net, Vault, `auth.uid()`) is guarded in migrations so they still apply to plain Postgres (local, CI).
 - The store is chosen in one line in `apps/web/lib/server/services.ts`: Prisma when `DATABASE_URL` is set (required in production), otherwise the in-memory repositories seeded with the demo.
 - A new repository method goes in `ports.ts`, the in-memory repo and the Prisma repo; core's tests then cover both (they run on Postgres from `packages/db` when `TEST_DATABASE_URL` is set). Tests must only use the port, never in-memory internals.
 - Concurrency lives in the repositories: `nextNumber` is one atomic upsert on `queue_day_counters`; `claimNext` uses `FOR UPDATE SKIP LOCKED`.
@@ -93,9 +109,10 @@ pnpm build
 DIRECT_URL=postgresql://localhost:5432/easyq_dev pnpm db:migrate   # new migration, on a LOCAL db (shell env beats .env.local)
 pnpm db:deploy    # apply committed migrations (Supabase)
 pnpm db:seed      # seed the demo business (idempotent)
+JOB_TICK_URL=https://<app>/api/v1/internal/jobs/tick pnpm db:jobs:setup   # once per env: Vault secrets for the minute job
 ```
 
-Env: copy `apps/web/.env.example` to `apps/web/.env.local`. `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for sign-in (the API verifies tokens with the same URL). `DATABASE_URL` (Supabase transaction pooler, port 6543, `?pgbouncer=true`) for the app and `DIRECT_URL` (session pooler, port 5432) for migrations and the seed; Prisma reads that file too. Without `DATABASE_URL` the app runs in memory. For the Postgres tests set `TEST_DATABASE_URL` to a local database (e.g. `postgresql://localhost:5432/easyq_test`); never Supabase, the tests empty every table. CI runs them on a Postgres 15 service container.
+Env: copy `apps/web/.env.example` to `apps/web/.env.local`. `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for sign-in (the API verifies tokens with the same URL). `DATABASE_URL` (Supabase transaction pooler, port 6543, `?pgbouncer=true`) for the app and `DIRECT_URL` (session pooler, port 5432) for migrations and the seed; Prisma reads that file too. Without `DATABASE_URL` the app runs in memory. `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` turn on web push; `JOB_SECRET` guards the minute job. For the Postgres tests set `TEST_DATABASE_URL` to a local database (e.g. `postgresql://localhost:5432/easyq_test`); never Supabase, the tests empty every table. CI runs them on a Postgres 15 service container.
 
 ## Session workflow
 

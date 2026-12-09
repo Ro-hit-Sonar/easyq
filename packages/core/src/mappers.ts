@@ -92,7 +92,11 @@ export interface QueueSnapshot {
 export function toPublicTicket(
   t: TicketRecord,
   snap: QueueSnapshot,
-  extra: { replacedByToken: string | null; feedbackGiven: boolean } = { replacedByToken: null, feedbackGiven: false },
+  extra: { replacedByToken: string | null; feedbackGiven: boolean; pushKey: string | null } = {
+    replacedByToken: null,
+    feedbackGiven: false,
+    pushKey: null,
+  },
 ): PublicTicket {
   const { queue, business, waiting, today, counters } = snap
   const { settings } = business
@@ -128,6 +132,7 @@ export function toPublicTicket(
     counterName: t.counterId ? (counters.find((c) => c.id === t.counterId)?.name ?? null) : null,
     canMoveBack: canMoveBack(t, position, waiting.length),
     moveBackPlaces: settings.moveBackPlaces,
+    pushKey: extra.pushKey,
   }
 }
 

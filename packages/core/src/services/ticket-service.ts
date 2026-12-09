@@ -3,17 +3,22 @@ import type { z } from "zod"
 import { type Actor, assertSameBusiness } from "../actor"
 import { AppError, conflict, notFound } from "../errors"
 import { toPublicTicket, toTicket } from "../mappers"
-import type { BusinessRecord, CounterRecord, QueueRecord, TicketRecord } from "../ports"
+import type { BusinessRecord, CounterRecord, QueueRecord, TicketRecord, TicketPatch } from "../ports"
 import { serviceDay } from "../time"
 import { canRejoin } from "../rules/customer"
 import { canMoveBack, moveBackJoinedAt } from "../rules/staff"
 import type { ServiceDeps } from "./deps"
+import type { NotificationService } from "./notification-service"
 import { loadSnapshot } from "./snapshot"
 
 const isActive = (t: TicketRecord) => t.status === "waiting" || t.status === "called" || t.status === "serving"
 
 export class TicketService {
-  constructor(private readonly deps: ServiceDeps) {}
+  constructor(
+    private readonly deps: ServiceDeps,
+    /** Turn alerts after anything that moves a queue. Optional so tests can leave it out. */
+    private readonly notifications?: NotificationService,
+  ) {}
 
   /** A customer takes a ticket. */
   async join(queueId: string, input: z.output<typeof JoinQueueBody>): Promise<PublicTicket> {
@@ -39,7 +44,7 @@ export class TicketService {
       endedAt: this.deps.clock.now(),
     })
     this.deps.logger.info("ticket.left", { ticketId: ticket.id })
-    return this.publicView(updated)
+    return this.alongside(this.publicView(updated), ticket.queueId)
   }
 
   /** "I'm here": a called customer confirms they are at the counter. Repeating it is harmless. */
@@ -82,7 +87,7 @@ export class TicketService {
     const joinedAt = moveBackJoinedAt(waiting, ticket.id, business.settings.moveBackPlaces)!
     const updated = await this.deps.repos.tickets.update(ticket.id, { joinedAt, movedBackAt: this.deps.clock.now() })
     this.deps.logger.info("ticket.moved_back", { ticketId: ticket.id, places: business.settings.moveBackPlaces })
-    return this.publicView(updated)
+    return this.alongside(this.publicView(updated), queue.id)
   }
 
   /** One rating per served ticket. */
@@ -115,15 +120,31 @@ export class TicketService {
       this.assertCanCall(counter)
       if (!counter.queueIds.includes(queue.id)) throw conflict(`${counter.name} does not serve ${queue.name}`)
     }
-    const updated = await this.deps.repos.tickets.claimNext(queue.id, {
-      status: "called",
-      calledAt: this.deps.clock.now(),
-      checkedInAt: null,
-      counterId: input.counterId ?? null,
-    })
-    if (!updated) return null
-    this.deps.logger.info("ticket.called", { ticketId: updated.id, queueId, counterId: input.counterId ?? null })
-    return toTicket(updated, queue)
+    const updated = await this.claim(queue.id, input.counterId ?? null)
+    await this.changed(queue.id)
+    return updated ? toTicket(updated, queue) : null
+  }
+
+  /**
+   * The minute job's call: when a hold runs out, the same counter gets the next person,
+   * if it is still in use, not paused, still serves the queue and has nobody else called.
+   * No actor, because no person is acting. Alerts are left to the caller.
+   */
+  async callNextFor(queueId: string, counterId: string): Promise<TicketRecord | null> {
+    const counter = await this.deps.repos.counters.findById(counterId)
+    if (!counter || !counter.isActive || counter.isPaused || !counter.queueIds.includes(queueId)) return null
+    const queue = await this.queue(queueId)
+    const business = await this.business(queue.businessId)
+    const today = await this.deps.repos.tickets.listByQueueDay(queue.id, serviceDay(this.deps.clock.now(), business.timezone))
+    if (today.some((t) => t.counterId === counterId && (t.status === "called" || t.status === "serving"))) return null
+    return this.claim(queue.id, counterId)
+  }
+
+  private async claim(queueId: string, counterId: string | null): Promise<TicketRecord | null> {
+    const patch: TicketPatch = { status: "called", calledAt: this.deps.clock.now(), checkedInAt: null, counterId }
+    const updated = await this.deps.repos.tickets.claimNext(queueId, patch)
+    if (updated) this.deps.logger.info("ticket.called", { ticketId: updated.id, queueId, counterId })
+    return updated
   }
 
   /** Calls the same customer again; the hold time starts over. */
@@ -143,7 +164,7 @@ export class TicketService {
     if (ticket.status !== "called" && ticket.status !== "serving") throw conflict("Only a called ticket can be marked as a no-show")
     const updated = await this.deps.repos.tickets.update(id, { status: "no_show", endedAt: this.deps.clock.now() })
     this.deps.logger.info("ticket.no_show", { ticketId: id })
-    return toTicket(updated, await this.queue(updated.queueId))
+    return this.alongside(this.staffView(updated), ticket.queueId)
   }
 
   /**
@@ -163,7 +184,7 @@ export class TicketService {
       if (!counter.queueIds.includes(ticket.queueId)) throw conflict(`${counter.name} does not serve this queue`)
       const updated = await this.deps.repos.tickets.update(id, { counterId: counter.id })
       this.deps.logger.info("ticket.transferred", { ticketId: id, counterId: counter.id })
-      return toTicket(updated, await this.queue(updated.queueId))
+      return this.alongside(this.staffView(updated), ticket.queueId)
     }
 
     const target = await this.queue(input.queueId!)
@@ -178,6 +199,7 @@ export class TicketService {
       checkedInAt: null,
     })
     this.deps.logger.info("ticket.transferred", { ticketId: id, queueId: target.id })
+    await this.changed(ticket.queueId, target.id)
     return toTicket(updated, target)
   }
 
@@ -193,7 +215,7 @@ export class TicketService {
       servedAt: now,
       endedAt: now,
     })
-    return toTicket(updated, await this.queue(updated.queueId))
+    return this.alongside(this.staffView(updated), ticket.queueId)
   }
 
   /** Staff remove a ticket entirely. */
@@ -202,6 +224,7 @@ export class TicketService {
     assertSameBusiness(actor, ticket.businessId)
     await this.deps.repos.tickets.delete(id)
     this.deps.logger.info("ticket.removed", { ticketId: id })
+    await this.changed(ticket.queueId)
   }
 
   /** Checks the queue is open, not full and free of the same name, then creates a waiting ticket. */
@@ -239,6 +262,23 @@ export class TicketService {
     })
   }
 
+  /** Runs the alerts for a change while the response is being built, so they add little to the wait. */
+  private async alongside<T>(work: Promise<T>, ...queueIds: string[]): Promise<T> {
+    const [result] = await Promise.all([work, this.changed(...queueIds)])
+    return result
+  }
+
+  private async staffView(ticket: TicketRecord): Promise<Ticket> {
+    return toTicket(ticket, await this.queue(ticket.queueId))
+  }
+
+  /** Sends any turn alerts the change made due. Never throws. */
+  private async changed(...queueIds: string[]): Promise<void> {
+    const notifications = this.notifications
+    if (!notifications) return
+    await Promise.all(queueIds.map((queueId) => notifications.queueChanged(queueId)))
+  }
+
   private async publicView(ticket: TicketRecord): Promise<PublicTicket> {
     const queue = await this.queue(ticket.queueId)
     const business = await this.business(queue.businessId)
@@ -250,6 +290,7 @@ export class TicketService {
     return toPublicTicket(ticket, snapshot, {
       replacedByToken: replacement?.token ?? null,
       feedbackGiven: feedback !== null,
+      pushKey: this.notifications?.publicKey(business) ?? null,
     })
   }
 

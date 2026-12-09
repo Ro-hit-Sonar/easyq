@@ -19,6 +19,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { clockTime, countdown, minutes, ordinal, people } from "@/lib/customer-format"
 import { cn } from "@/lib/utils"
 import { AheadBar, Cta, CustomerHeader, CustomerNote, CustomerPage, FinePrint, Footer, StagePill, StatTile } from "./kit"
+import { TurnAlertsCard } from "./turn-alerts"
 
 /** Run an action; the page shows errors and refreshes the ticket. */
 type Action = () => Promise<void>
@@ -113,9 +114,11 @@ export function WaitingScreen({ ticket, onLeave, onShare }: { ticket: PublicTick
       </section>
 
       <CustomerNote>
-        Feel free to step out. This page tells you when you&apos;re {ordinal(ticket.almostTurnPosition)} in line, so
-        keep it open.
+        Feel free to step out. We&apos;ll alert you when you&apos;re {ordinal(ticket.almostTurnPosition)} in line, and
+        again when it&apos;s your turn.
       </CustomerNote>
+
+      <TurnAlertsCard ticket={ticket} />
 
       <div className="mt-auto grid grid-cols-2 gap-2.5 pt-2">
         <Cta tone="white" size="md" onClick={onShare}>
@@ -192,6 +195,8 @@ export function AlmostScreen({ ticket, onLeave, onMoveBack }: { ticket: PublicTi
           {ticket.nowServing ? `Now serving ${ticket.nowServing}` : "The counter will call you next"}
         </span>
       </section>
+
+      <TurnAlertsCard ticket={ticket} />
 
       <Footer className="items-stretch gap-2.5">
         <Cta tone="lime" onClick={() => setOnMyWay(true)} disabled={onMyWay} aria-pressed={onMyWay}>
