@@ -86,9 +86,11 @@ export class DemoService {
    *    keeping each queue between its floor and cap;
    * 2. each simulated counter checks in, serves or no-shows its customer, then calls the next
    *    one while the line is above its floor;
-   * 3. if that leaves nobody called or being served anywhere (quiet hours keep every line at its
-   *    floor), one free counter calls anyway, so the TV and counters always show someone being
-   *    served, and one new customer takes their place in line.
+   * 3. so the TV and counters always show someone being served: the last customer being served
+   *    in the business stays at the counter until another can be called (quiet hours keep every
+   *    line at its floor), which keeps the daily volume unchanged; and if nobody is called or
+   *    being served at all (a no-show, or a fresh start), one free counter calls anyway and a new
+   *    customer takes their place in line.
    * Counters a real person can sign in to (their staff member has a login) are left alone, and
    * so are visitors' own tickets until they check in: the hold time decides those, as for anyone.
    */
@@ -134,22 +136,23 @@ export class DemoService {
     )
     const active = await repos.tickets.listActiveByBusiness(business.id)
     const byId = new Map(queues.map((q) => [q.id, q]))
-    const simulatedIds = new Set(counters.map((c) => c.id))
-    // Someone at a real person's counter (or at none) counts as being served.
-    let serving = active.some((t) => !t.counterId || !simulatedIds.has(t.counterId))
+    // Tickets called or being served anywhere in the business, kept up to date through the loop.
+    let busy = active.length
     const free: CounterRecord[] = []
 
     for (const counter of counters) {
       const current = active.filter((t) => t.counterId === counter.id).at(-1)
-      if (current && !(await this.finish(actor, current, byId.get(current.queueId), now, result))) {
-        serving = true
-        continue
+      if (current) {
+        const last = busy === 1 && isSimulatedName(current.name) && current.checkedInAt !== null
+        if (last && !this.pick(counter, queues, waiting, withVisitor)) continue
+        if (!(await this.finish(actor, current, byId.get(current.queueId), now, result))) continue
+        busy--
       }
-      if (await this.callNext(counter, queues, waiting, withVisitor, false, result)) serving = true
+      if (await this.callNext(counter, queues, waiting, withVisitor, false, result)) busy++
       else free.push(counter)
     }
 
-    if (!serving) {
+    if (busy === 0) {
       for (const counter of free) {
         const queueId = await this.callNext(counter, queues, waiting, withVisitor, true, result)
         if (!queueId) continue

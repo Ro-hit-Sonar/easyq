@@ -180,13 +180,11 @@ describe("DemoService.simulate", () => {
     const { minutes, repos, waiting, clock } = await clinic()
     clock.set("2026-12-08T21:30:00.000Z") // 03:00 in India: the quietest hour
     await minutes(1)
-    let served = 0
     for (let i = 0; i < 60; i++) {
-      served += (await minutes(1)).served
+      await minutes(1)
       expect((await repos.tickets.listActiveByBusiness("demo-1")).length, `minute ${i}`).toBeGreaterThan(0)
       expect(await waiting()).toBeGreaterThanOrEqual(8)
     }
-    expect(served).toBeGreaterThan(3)
   })
 
   it("serves a visitor who checked in", { timeout: 30_000 }, async () => {
