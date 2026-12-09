@@ -69,6 +69,12 @@ packages/db/           Prisma: prisma/schema.prisma, prisma/migrations (SQL, inc
                        src/prisma/ (client over pg adapter, repositories for every port), seed/demo.ts (City Clinic +
                        buildDemoHistory, works on any repos), seed/demo-run.ts (`pnpm db:seed:demo`), seed/fixture.ts
                        (the tests' small business), test/db/ (Postgres-only tests; also runs core's service tests on Postgres)
+tests/                 HTTP suites (session 9), shared with NestJS later: contract/contract.test.ts (every v1 endpoint over
+                       HTTP, replies parsed with the contract; a coverage test fails on an endpoint with no case),
+                       contract/smoke.test.ts (read-only, safe on production), e2e/*.spec.ts (Playwright: phone + staff
+                       browsers), support/ (env, test accounts, typed HTTP caller, serve.ts: fresh local DB + `next start`)
+.github/workflows/     ci.yml (check: typecheck/test/build; e2e: contract + Playwright), keep-alive.yml (health every 3 days)
+docs/screenshots/      README images (`SCREENSHOTS=1 API_URL=… pnpm --filter @easyq/tests e2e`)
 claude-design/easyQ Landing Page-project/*.dc.html   the design frames (serve the folder over HTTP to view)
 ```
 
@@ -94,6 +100,9 @@ Rules that follow from the layout:
 - The simulation only moves customers whose names come from `rules/demo.ts` (`isSimulatedName`) and only on counters no signed-in staff member owns. Visitors' tickets follow the normal rules (hold time, check-in).
 - Demo sessions are minted server-side (`POST /v1/public/demo/session`); demo sign-out uses `scope: "local"` because every visitor shares the login. `easyq.restore_demo_logins()` (every 5 min) undoes password/email changes to the demo logins.
 - A change to the demo's structure goes in `seed/demo.ts`; then run `pnpm db:seed:demo` (it rebuilds the history and re-saves the baseline).
+- A new endpoint also needs a case in `tests/contract/contract.test.ts` (its coverage test fails otherwise).
+- `GET /v1/health` touches the database (`SystemRepository.ping`); the GitHub keep-alive relies on that to keep Supabase awake.
+- The HTTP suites never run against Supabase's database: they start `next start` on `E2E_DATABASE_URL` (local, emptied each run) and sign in three fixed test accounts (`*@e2e.easyq.app`, password `E2E_PASSWORD`) on the real Supabase Auth. Realtime can't fire there, so specs dispatch `online` to make pages re-fetch.
 - `AGENTS.md` in `apps/web`: this Next.js version differs from older ones. Read `apps/web/node_modules/next/dist/docs/` before using a Next API.
 
 ## Design tokens (apps/web/tailwind.config.ts)
@@ -120,9 +129,12 @@ DIRECT_URL=postgresql://localhost:5432/easyq_dev pnpm db:migrate   # new migrati
 pnpm db:deploy    # apply committed migrations (Supabase)
 pnpm db:seed:demo # replace the demo with City Clinic + 2 months of history, demo logins, baseline (~20 s; `db:seed` is the same)
 JOB_TICK_URL=https://<app>/api/v1/internal/jobs/tick pnpm db:jobs:setup   # once per env: Vault secrets for the minute job
+pnpm build && pnpm test:contract   # every v1 endpoint over HTTP on a local server (or API_URL=… for another backend)
+pnpm build && pnpm test:e2e        # Playwright (first time: pnpm --filter @easyq/tests exec playwright install chromium)
+API_URL=https://easyq.rohittech.in/api pnpm test:smoke   # read-only checks on production
 ```
 
-Env: copy `apps/web/.env.example` to `apps/web/.env.local`. `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for sign-in (the API verifies tokens with the same URL). `DATABASE_URL` (Supabase transaction pooler, port 6543, `?pgbouncer=true`) for the app and `DIRECT_URL` (session pooler, port 5432) for migrations and the seed; Prisma reads that file too. Without `DATABASE_URL` the app runs in memory. `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` turn on web push; `JOB_SECRET` guards the minute job. `DEMO_OWNER_PASSWORD` / `DEMO_STAFF_PASSWORD` turn on "Try the demo" (the seed and the app use them). For the Postgres tests set `TEST_DATABASE_URL` to a local database (e.g. `postgresql://localhost:5432/easyq_test`); never Supabase, the tests empty every table. CI runs them on a Postgres 15 service container.
+Env: copy `apps/web/.env.example` to `apps/web/.env.local`. `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for sign-in (the API verifies tokens with the same URL). `DATABASE_URL` (Supabase transaction pooler, port 6543, `?pgbouncer=true`) for the app and `DIRECT_URL` (session pooler, port 5432) for migrations and the seed; Prisma reads that file too. Without `DATABASE_URL` the app runs in memory. `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` turn on web push; `JOB_SECRET` guards the minute job. `DEMO_OWNER_PASSWORD` / `DEMO_STAFF_PASSWORD` turn on "Try the demo" (the seed and the app use them). For the Postgres tests set `TEST_DATABASE_URL` to a local database (e.g. `postgresql://localhost:5432/easyq_test`); never Supabase, the tests empty every table. CI runs them on a Postgres 15 service container. The HTTP suites read `E2E_PASSWORD` from `tests/.env.local` (gitignored) and `E2E_DATABASE_URL` (default `postgresql://<you>@localhost:5432/easyq_e2e`); CI needs the secret `E2E_PASSWORD` and the variables `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Production is https://easyq.rohittech.in (also easyq-psi.vercel.app); Vercel's root directory is `apps/web`.
 
 ## Session workflow
 

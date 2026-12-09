@@ -9,6 +9,7 @@ import {
   type ParsedInput,
 } from "@easyq/contracts"
 import { type Actor, type Identity, isAppError, type Services } from "@easyq/core"
+import * as Sentry from "@sentry/nextjs"
 import { createHash, timingSafeEqual } from "node:crypto"
 import { ZodError, type z } from "zod"
 import { jobSecret } from "./env"
@@ -109,6 +110,7 @@ export function route<E extends Endpoint>(
       const parsed = endpoint.response.safeParse(result)
       if (!parsed.success) {
         logger.error("response.contract_mismatch", { path: endpoint.path, issues: parsed.error.issues })
+        Sentry.captureException(parsed.error, { tags: { endpoint: endpoint.path, kind: "contract_mismatch" } })
         return errorResponse("INTERNAL", "Something went wrong")
       }
       return Response.json(parsed.data as EndpointResponse<E>)
@@ -119,6 +121,9 @@ export function route<E extends Endpoint>(
         path: endpoint.path,
         error: error instanceof Error ? { message: error.message, stack: error.stack } : String(error),
       })
+      // route() answers with JSON, so Next's onRequestError never sees these: report them here.
+      // AppErrors and validation errors above are expected 4xx answers and aren't reported.
+      Sentry.captureException(error, { tags: { endpoint: endpoint.path } })
       return errorResponse("INTERNAL", "Something went wrong")
     }
   }

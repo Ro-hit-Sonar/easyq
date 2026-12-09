@@ -16,7 +16,10 @@
     "db:seed": "pnpm --filter @easyq/db db:seed",
     "db:seed:demo": "pnpm --filter @easyq/db db:seed:demo",
     "db:generate": "pnpm --filter @easyq/db db:generate",
-    "db:jobs:setup": "pnpm --filter @easyq/db db:jobs:setup"
+    "db:jobs:setup": "pnpm --filter @easyq/db db:jobs:setup",
+    "test:contract": "pnpm --filter @easyq/tests contract",
+    "test:e2e": "pnpm --filter @easyq/tests e2e",
+    "test:smoke": "pnpm --filter @easyq/tests smoke"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

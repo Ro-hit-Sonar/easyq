@@ -497,6 +497,11 @@ export class PrismaPushSubscriptionRepository implements PushSubscriptionReposit
 /** Prisma-backed repositories: the same interfaces as `createInMemoryRepositories()`. */
 export function createPrismaRepositories(db: PrismaClient): Repositories {
   return {
+    system: {
+      ping: async () => {
+        await db.$queryRaw`SELECT 1`
+      },
+    },
     businesses: new PrismaBusinessRepository(db),
     queues: new PrismaQueueRepository(db),
     tickets: new PrismaTicketRepository(db),

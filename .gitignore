@@ -34,3 +34,9 @@ next-env.d.ts
 
 # Prisma client, generated on install (prisma generate)
 packages/db/src/generated/
+
+# Playwright
+tests/test-results/
+tests/playwright-report/
+tests/.e2e-state.json
+.env.sentry-build-plugin

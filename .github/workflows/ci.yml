@@ -35,3 +35,50 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # Contract tests over HTTP and Playwright, on the production build with a fresh Postgres.
+  # Sign-in uses the real Supabase Auth project (three fixed test logins); business data stays in CI.
+  # Needs repo variables NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY and the
+  # secret E2E_PASSWORD; skipped where they aren't set (forks).
+  e2e:
+    if: ${{ vars.NEXT_PUBLIC_SUPABASE_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: easyq
+          POSTGRES_PASSWORD: easyq
+          POSTGRES_DB: easyq_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U easyq"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgresql://easyq:easyq@localhost:5432/easyq_e2e
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @easyq/tests exec playwright install --with-deps chromium
+      - run: pnpm test:contract
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            tests/playwright-report
+            tests/test-results
+          retention-days: 7

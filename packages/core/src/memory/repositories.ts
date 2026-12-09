@@ -333,6 +333,7 @@ export class InMemoryPushSubscriptionRepository implements PushSubscriptionRepos
 /** Fresh, empty in-memory repositories. Used by tests and by the app when no DATABASE_URL is set. */
 export function createInMemoryRepositories(): Repositories {
   return {
+    system: { ping: async () => {} },
     businesses: new InMemoryBusinessRepository(),
     queues: new InMemoryQueueRepository(),
     tickets: new InMemoryTicketRepository(),
