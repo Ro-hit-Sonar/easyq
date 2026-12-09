@@ -389,3 +389,89 @@ Branch: `session-05-database`
 - Remove the hard-coded owner@queue.com login and protect `/dashboard`, `/counter` and `/admin`.
 - RLS policies for anything the browser reads directly.
 - Done when owner A gets 403 on owner B's data for every endpoint, and a new owner can sign up, log in, refresh and stay logged in.
+
+---
+
+## Session 6: login and permissions (2026-12-09)
+
+Branch: `session-06-auth`
+
+### Built
+- **Supabase Auth in the browser** (`lib/supabase.ts`, `components/auth/*`). It is used only for signing in and out; business data still goes through the API client.
+  - `/login` (Login frame): Continue with Google, email and password, and Forgot password, which leads to the new `/reset-password`. The hard-coded `owner@queue.com` login is gone.
+  - `/setup` step 1 (Onboarding "Create your account"): Google, or full name, work email and password. A signed-in owner skips it.
+  - `/auth/callback` finishes Google sign-in and routes by role: no business → `/setup`, staff → `/counter`, owner or manager → `/dashboard`.
+  - `AuthProvider`/`useAuth()` holds the session (localStorage, refreshed automatically) and `me` from the new `GET /v1/me`.
+- **Bearer tokens, verified by the API:**
+  - `lib/api-client.ts` sends `Authorization: Bearer <access token>` on every signed-in call; a 401 drops the browser to signed out.
+  - New `packages/auth` verifies the Supabase JWT locally (jose, the project's JWKS with ES256, issuer, `authenticated` audience, expiry). Nothing Next-specific, so NestJS reuses it.
+- **`route()` checks access before parsing input:**
+  - `user` endpoints need a valid token (else 401).
+  - `staff`/`owner` endpoints also need a business (else 403).
+  - Services still decide owner vs manager vs staff. None of the existing handler files changed.
+- **Core:**
+  - `Identity` and an `AuthVerifier` port.
+  - `AccountService` (`resolve`, `me`, `previewInvite`, `acceptInvite`), which refreshes `lastActiveAt` at most every 5 min.
+  - `OnboardingService.run(identity, …)` creates a business plus an owner staff row for someone without one.
+  - `StaffRecord.userId` and `inviteToken`; `StaffRepository.findByUserId` and `findByInviteToken`.
+  - `Actor.userId` is now the auth user id.
+- **Contracts:**
+  - New access level `user`.
+  - `GET /v1/me`, `GET /v1/public/invites/:token` and `POST /v1/invites/:token/accept`.
+  - `onboarding` is now `user` access.
+  - `Staff.invitePath`.
+- **Invites as links:**
+  - Every invite gets a secret token. The Staff tab has "Copy invite link", and inviting someone copies their link straight away.
+  - `/invite/[token]` shows "Join <business> as counter staff", then log in or create an account, then Accept. Each link works once, and an account belongs to one business.
+- **Guards:**
+  - `app/dashboard/layout.tsx` and `app/counter/layout.tsx` wrap the screens in `RequireAuth`.
+  - Signed out → `/login?next=…`; no business → `/setup`.
+  - Roles per screen come from `lib/auth-routing.ts`: Queues and the counter for every role, Overview for owners and managers, the rest owner-only.
+  - `/admin` redirects to `/dashboard`.
+  - The header shows the real business name, tabs for the person's role, and an account menu with Log out (also on `/counter`).
+- **Database:**
+  - Migration `20261209090000_staff_auth` adds `staff.user_id` and `staff.invite_token`, both unique. It is applied to Supabase.
+  - The demo's invited member has the link `/invite/demo-invite-vikram-0001`.
+- **Tests:** 232 in total (previously 211).
+  - core: 98
+  - db: 109
+  - web: 17. The new `tests/authorization.test.ts` is generated from the contract:
+    - 401 with no token, a forged one or a Basic one, on every signed-in endpoint
+    - owner B gets 403 on owner A's ids for every endpoint that takes an id
+    - lists only ever show the caller's own business
+    - someone without a business gets 403 everywhere except `/me` and setup
+    - an invited staff member can do counter work but not owner work
+    - a coverage check fails if a new endpoint has no case
+  - auth: 3 (valid, expired, wrong issuer, wrong audience, forged)
+  - contracts: 5
+- **Verified on real Supabase:**
+  - A script with real Supabase accounts (21/21 checks): sign up, setup, refresh, log in again, owner B gets 403 on 7 kinds of owner A's ids, 401 for no token or a forged one, and staff accept an invite then are allowed or refused correctly.
+  - In Chrome:
+    - A signed-out visit to `/dashboard` lands on `/login`.
+    - Sign-up through `/setup` and setup completion ("You're live") work.
+    - After a reload the person is still logged in.
+    - Log out works, and `/counter` then sends you to `/login?next=/counter`.
+    - Logging in again returns to `/counter`.
+    - No console errors.
+
+### Decisions
+- **Email confirmation is off** (your choice), because Supabase's built-in mailer only reaches team addresses. "Forgot password?" is wired up, but its email only arrives once custom SMTP is configured.
+- **Invites are copyable links** (your choice): no email and no service-role key on the server. The link is the proof, so linking by email address is never done, which matters while confirmation is off.
+- **The API never reads cookies.** The token is in the header, and the guards in the browser are only for usability. Data is protected by `route()` and the services.
+- **The Actor comes from the `staff` row whose `user_id` is the token's subject.** One business per account; switching businesses can come later.
+- **RLS stays on with no policies.** The browser reads no tables directly. Session 7 adds the Realtime channel policy when it does.
+- **Without `NEXT_PUBLIC_SUPABASE_URL`** the API accepts no tokens (public pages still work) and the login page says sign-in isn't configured.
+
+### Known issues / notes
+- **The seeded demo business has no login** until session 8 adds the demo owner and staff logins. New owners sign up and get their own business.
+- **Test accounts in Supabase:** `easyq.e2e.*.mxfx9kr6@gmail.com` (owner A, owner B, staff, browser) and their businesses ("E2E Clinic A/B", "Browser Test Clinic"). Delete them in Supabase → Authentication → Users if you like; their businesses stay until removed in the database.
+- **Logging out revokes the refresh token,** but an already-issued access token stays valid until it expires (Supabase default 1 h), because verification is local.
+- Running setup again as an owner adds counters rather than replacing them (existing behaviour).
+- **Vercel needs** `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, plus the Vercel domain in Supabase's redirect URLs.
+
+### Next session
+**Session 7: live updates, jobs and turn alerts.**
+- A database trigger broadcasts a tiny "queue changed" message on a Supabase Realtime channel per queue, with an RLS policy for that channel.
+- `useTicketLive` / `useStaffLive` switch from polling to that channel, with a 30-second fallback poll.
+- pg_cron → pg_net → `POST /v1/internal/jobs/tick` every minute: expired holds become missed and the next person is called. A nightly job ends yesterday's leftovers and writes `daily_stats`.
+- Web push turn alerts (`/push`, VAPID keys), using `push_subscriptions`.
