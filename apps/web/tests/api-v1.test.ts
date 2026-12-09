@@ -84,8 +84,7 @@ describe("/api/v1 handlers", () => {
     expect(gone.status).toBe(404)
   })
 
-  it("501 for contract endpoints not built yet, 404 for unknown paths", async () => {
-    expect((await rest.POST(req("POST", "/v1/public/tickets/x/push"))).status).toBe(501)
+  it("404 for unknown paths", async () => {
     expect((await rest.GET(req("GET", "/v1/nope"))).status).toBe(404)
   })
 

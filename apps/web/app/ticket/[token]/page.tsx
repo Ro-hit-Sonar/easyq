@@ -16,6 +16,7 @@ import {
   YourTurnScreen,
 } from "@/components/customer/ticket-screens"
 import { useTicketLive } from "@/hooks/use-ticket-live"
+import { useTurnAlerts } from "@/hooks/use-turn-alerts"
 import { useToast } from "@/hooks/use-toast"
 import { api, errorMessage, isApiError } from "@/lib/api-client"
 import { forgetTicket, rememberTicket } from "@/lib/ticket-storage"
@@ -32,6 +33,8 @@ export default function TicketPage() {
   // Choices that only change this screen, not the ticket.
   const [leftForToday, setLeftForToday] = useState(false)
   const [skippedFeedback, setSkippedFeedback] = useState(false)
+  // Chime, vibrate and flash the tab title on "almost" and "your turn".
+  useTurnAlerts(ticket)
 
   // Keep this browser's "my ticket for this queue" pointer in step with the ticket.
   useEffect(() => {

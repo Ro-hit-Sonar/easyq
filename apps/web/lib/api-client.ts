@@ -48,6 +48,8 @@ export function configureAuth(options: { accessToken: () => Promise<string | nul
 }
 
 async function call<T extends Endpoint>(endpoint: T, input: EndpointInput<T>): Promise<EndpointResponse<T>> {
+  // Scheduled-job endpoints take a server secret; the browser never calls them.
+  if (endpoint.access === "internal") throw new Error(`${endpoint.path} is not callable from the browser`)
   const { params, query, body } = input as { params?: Record<string, string>; query?: Record<string, unknown>; body?: unknown }
   const search = query
     ? new URLSearchParams(

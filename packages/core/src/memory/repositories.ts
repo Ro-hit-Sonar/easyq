@@ -9,6 +9,9 @@ import type {
   CounterRepository,
   FeedbackRecord,
   FeedbackRepository,
+  PushAlertKind,
+  PushSubscriptionRecord,
+  PushSubscriptionRepository,
   QueuePatch,
   QueueRecord,
   QueueRepository,
@@ -146,6 +149,16 @@ export class InMemoryTicketRepository implements TicketRepository {
     return head ? this.update(head.id, patch) : null
   }
 
+  async listAwaitingCheckIn() {
+    return [...this.rows.values()].filter((t) => t.status === "called" && t.checkedInAt === null).map(clone)
+  }
+
+  async expireHold(id: string, calledAt: Date, patch: TicketPatch) {
+    const row = this.rows.get(id)
+    if (!row || row.status !== "called" || row.checkedInAt !== null || row.calledAt?.getTime() !== calledAt.getTime()) return null
+    return this.update(id, patch)
+  }
+
   async create(record: TicketRecord) {
     this.rows.set(record.id, clone(record))
     return clone(record)
@@ -277,6 +290,35 @@ export class InMemoryFeedbackRepository implements FeedbackRepository {
   }
 }
 
+export class InMemoryPushSubscriptionRepository implements PushSubscriptionRepository {
+  private readonly rows = new Map<string, PushSubscriptionRecord>()
+
+  async upsert(record: PushSubscriptionRecord) {
+    for (const [id, row] of this.rows) if (row.endpoint === record.endpoint) this.rows.delete(id)
+    this.rows.set(record.id, clone(record))
+    return clone(record)
+  }
+
+  async listByTickets(ticketIds: string[]) {
+    return [...this.rows.values()]
+      .filter((r) => ticketIds.includes(r.ticketId))
+      .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+      .map(clone)
+  }
+
+  async claim(id: string, kind: PushAlertKind, at: Date) {
+    const row = this.rows.get(id)
+    const field = kind === "almost" ? "almostSentAt" : "turnSentAt"
+    if (!row || row[field] !== null) return false
+    row[field] = at
+    return true
+  }
+
+  async delete(id: string) {
+    this.rows.delete(id)
+  }
+}
+
 /** Fresh, empty in-memory repositories. Used by tests and by the app when no DATABASE_URL is set. */
 export function createInMemoryRepositories(): Repositories {
   return {
@@ -287,5 +329,6 @@ export function createInMemoryRepositories(): Repositories {
     staff: new InMemoryStaffRepository(),
     feedback: new InMemoryFeedbackRepository(),
     contacts: new InMemoryContactRepository(),
+    push: new InMemoryPushSubscriptionRepository(),
   }
 }

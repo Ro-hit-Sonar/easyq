@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react"
 import type { Counter, QueueWithTickets } from "@easyq/contracts"
+import { useAuth } from "@/components/auth/auth-provider"
 import { api, isApiError } from "@/lib/api-client"
-
-const POLL_MS = 5000
+import { businessTopic } from "@/lib/realtime"
+import { useSignals } from "./use-signals"
 
 export type StaffConnection = "loading" | "live" | "offline"
 
@@ -17,9 +18,9 @@ export interface StaffLive {
 }
 
 /**
- * The business's queues (with today's tickets) and counters, kept fresh for
- * the counter screen and the dashboard. Polls for now; session 7 swaps the
- * inside for a realtime "queue changed" channel without changing any page.
+ * The business's queues (with today's tickets) and counters, kept fresh for the counter screen
+ * and the dashboard. Listens on the business's realtime channel (members only) and re-fetches
+ * on each change, with a 30 s poll as a safety net (5 s without realtime).
  */
 export function useStaffLive(): StaffLive {
   const [queues, setQueues] = useState<QueueWithTickets[]>([])
@@ -39,12 +40,18 @@ export function useStaffLive(): StaffLive {
     }
   }, [])
 
+  const businessId = useAuth().me?.membership?.businessId
+  const { pollMs } = useSignals(businessId ? [businessTopic(businessId)] : [], () => void refresh())
+
   useEffect(() => {
     void refresh()
+  }, [refresh])
+
+  useEffect(() => {
     const tick = () => {
       if (document.visibilityState === "visible") void refresh()
     }
-    const interval = setInterval(tick, POLL_MS)
+    const interval = setInterval(tick, pollMs)
     document.addEventListener("visibilitychange", tick)
     window.addEventListener("online", tick)
     return () => {
@@ -52,7 +59,7 @@ export function useStaffLive(): StaffLive {
       document.removeEventListener("visibilitychange", tick)
       window.removeEventListener("online", tick)
     }
-  }, [refresh])
+  }, [refresh, pollMs])
 
   return { queues, counters, connection, refresh }
 }

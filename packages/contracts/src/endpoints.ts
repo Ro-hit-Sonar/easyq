@@ -66,6 +66,9 @@ export const endpoints = {
 
   // System · public
   health: endpoint({ method: "GET", path: "/v1/health", access: "public", response: S.HealthResponse }),
+
+  // Jobs · Supabase pg_cron → pg_net, x-job-secret header
+  jobTick: endpoint({ method: "POST", path: "/v1/internal/jobs/tick", access: "internal", response: S.JobTickResponse }),
 } as const
 
 export type Endpoints = typeof endpoints

@@ -1,5 +1,5 @@
 import { createConsoleLogger } from "../logger"
-import { type Clock, type IdGenerator, randomIds, type Repositories, systemClock } from "../ports"
+import { type Clock, type IdGenerator, noPush, type PushSender, randomIds, type Repositories, systemClock } from "../ports"
 import type { Logger } from "../logger"
 import { AccountService } from "./account-service"
 import { BusinessService } from "./business-service"
@@ -7,6 +7,8 @@ import { ContactService } from "./contact-service"
 import { CounterService } from "./counter-service"
 import { DisplayService } from "./display-service"
 import { InsightsService } from "./insights-service"
+import { JobService } from "./job-service"
+import { NotificationService } from "./notification-service"
 import { OnboardingService } from "./onboarding-service"
 import { QueueService } from "./queue-service"
 import { StaffService } from "./staff-service"
@@ -25,12 +27,16 @@ export interface Services {
   display: DisplayService
   contact: ContactService
   system: SystemService
+  notifications: NotificationService
+  jobs: JobService
 }
 
 export interface CreateServicesOptions {
   clock?: Clock
   ids?: IdGenerator
   logger?: Logger
+  /** Web push delivery; defaults to sending nothing. */
+  push?: PushSender
 }
 
 /**
@@ -48,10 +54,12 @@ export function createServices(repos: Repositories, options: CreateServicesOptio
   const counters = new CounterService(deps)
   const staff = new StaffService(deps)
   const accounts = new AccountService(deps)
+  const notifications = new NotificationService(deps, options.push ?? noPush)
+  const tickets = new TicketService(deps, notifications)
   return {
     accounts,
     queues,
-    tickets: new TicketService(deps),
+    tickets,
     counters,
     business: new BusinessService(deps),
     staff,
@@ -60,6 +68,8 @@ export function createServices(repos: Repositories, options: CreateServicesOptio
     display: new DisplayService(deps),
     contact: new ContactService(deps),
     system: new SystemService(deps),
+    notifications,
+    jobs: new JobService(deps, tickets, notifications),
   }
 }
 
@@ -70,6 +80,8 @@ export {
   CounterService,
   DisplayService,
   InsightsService,
+  JobService,
+  NotificationService,
   OnboardingService,
   QueueService,
   StaffService,

@@ -4,9 +4,11 @@ import { useState } from "react"
 import type { Counter, QueueWithTickets } from "@easyq/contracts"
 import { Loader2, Plus, Trash2 } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { useAuth } from "@/components/auth/auth-provider"
 import { useLive } from "@/hooks/use-live"
 import { useToast } from "@/hooks/use-toast"
 import { api, errorMessage } from "@/lib/api-client"
+import { businessTopic } from "@/lib/realtime"
 import { cn } from "@/lib/utils"
 import { Pill } from "./kit"
 
@@ -21,7 +23,13 @@ export function CountersSection({
   onChanged: () => Promise<void>
 }) {
   // Status, staff and who is being served come from the overview's live counters (computed in core).
-  const live = useLive(() => api.insights.overview({ range: "today" }).then((r) => r.overview.liveCounters), 5_000)
+  const businessId = useAuth().me?.membership?.businessId
+  const live = useLive(
+    () => api.insights.overview({ range: "today" }).then((r) => r.overview.liveCounters),
+    5_000,
+    [],
+    businessId ? [businessTopic(businessId)] : [],
+  )
   const [adding, setAdding] = useState(false)
   const [confirm, setConfirm] = useState<string | null>(null)
   const { toast } = useToast()

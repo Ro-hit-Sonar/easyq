@@ -67,10 +67,10 @@ model Queue {
   serviceMinutes Int      @default(5) @map("service_minutes")
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  business      Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  tickets       Ticket[]
-  counters      CounterQueue[]
-  dayCounters   QueueDayCounter[]
+  business    Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  tickets     Ticket[]
+  counters    CounterQueue[]
+  dayCounters QueueDayCounter[]
 
   @@index([businessId])
   @@map("queues")
@@ -150,10 +150,11 @@ model Ticket {
   replacedById String?   @map("replaced_by_id")
   movedBackAt  DateTime? @map("moved_back_at") @db.Timestamptz(3)
 
-  business Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  queue    Queue         @relation(fields: [queueId], references: [id], onDelete: Cascade)
-  counter  Counter?      @relation(fields: [counterId], references: [id], onDelete: SetNull)
-  events   TicketEvent[]
+  business          Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  queue             Queue              @relation(fields: [queueId], references: [id], onDelete: Cascade)
+  counter           Counter?           @relation(fields: [counterId], references: [id], onDelete: SetNull)
+  events            TicketEvent[]
+  pushSubscriptions PushSubscription[]
 
   @@unique([queueId, serviceDay, number])
   /// The waiting line: position is this order, never a stored number.
@@ -224,33 +225,38 @@ model Contact {
   @@map("contacts")
 }
 
-/// Web push subscriptions for turn alerts (used from session 7).
+/// A browser that asked for turn alerts on one ticket. The nightly job removes old ones.
 model PushSubscription {
-  id         String   @id
-  businessId String   @map("business_id")
-  ticketId   String?  @map("ticket_id")
-  endpoint   String   @unique
-  p256dh     String
-  auth       String
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id           String    @id
+  businessId   String    @map("business_id")
+  ticketId     String    @map("ticket_id")
+  endpoint     String    @unique
+  p256dh       String
+  auth         String
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// Set when "almost your turn" was sent: each alert goes out once.
+  almostSentAt DateTime? @map("almost_sent_at") @db.Timestamptz(3)
+  /// Set when "it's your turn" was sent.
+  turnSentAt   DateTime? @map("turn_sent_at") @db.Timestamptz(3)
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  ticket   Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
 
   @@index([ticketId])
   @@map("push_subscriptions")
 }
 
-/// Per queue per day totals, written by the nightly job (session 7).
+/// Per queue per day totals, written by the nightly job (easyq_nightly()).
 model DailyStat {
-  businessId         String   @map("business_id")
-  queueId            String   @map("queue_id")
-  serviceDay         DateTime @map("service_day") @db.Date
-  joined             Int      @default(0)
-  served             Int      @default(0)
-  noShows            Int      @default(0) @map("no_shows")
-  left               Int      @default(0)
-  avgWaitSeconds     Int?     @map("avg_wait_seconds")
-  avgServiceSeconds  Int?     @map("avg_service_seconds")
+  businessId        String   @map("business_id")
+  queueId           String   @map("queue_id")
+  serviceDay        DateTime @map("service_day") @db.Date
+  joined            Int      @default(0)
+  served            Int      @default(0)
+  noShows           Int      @default(0) @map("no_shows")
+  left              Int      @default(0)
+  avgWaitSeconds    Int?     @map("avg_wait_seconds")
+  avgServiceSeconds Int?     @map("avg_service_seconds")
 
   business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
 

@@ -103,3 +103,28 @@ export function latestCalled(tickets: TicketRecord[]): TicketRecord | null {
   }
   return latest
 }
+
+/**
+ * Which in-page alert a stage change deserves: "almost" when the customer reaches the almost
+ * position, "turn" when they are called. Nothing on the first load (prev null) or any other change.
+ */
+export function turnAlert(prev: TicketStage | null, next: TicketStage): "almost" | "turn" | null {
+  if (prev === null || prev === next) return null
+  if (next === "your_turn") return "turn"
+  if (next === "almost" && prev === "waiting") return "almost"
+  return null
+}
+
+/** "1st", "2nd", "3rd", "4th", "11th", "22nd". */
+export function ordinal(n: number): string {
+  const tens = n % 100
+  if (tens >= 11 && tens <= 13) return `${n}th`
+  return `${n}${["th", "st", "nd", "rd"][n % 10] ?? "th"}`
+}
+
+/** "2 minutes", "1 minute", "45 seconds": the hold time in words. */
+export function holdTimeWords(seconds: number): string {
+  if (seconds < 60 || seconds % 60 !== 0) return `${seconds} seconds`
+  const minutes = seconds / 60
+  return minutes === 1 ? "1 minute" : `${minutes} minutes`
+}

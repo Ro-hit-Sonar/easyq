@@ -475,3 +475,84 @@ Branch: `session-06-auth`
 - `useTicketLive` / `useStaffLive` switch from polling to that channel, with a 30-second fallback poll.
 - pg_cron → pg_net → `POST /v1/internal/jobs/tick` every minute: expired holds become missed and the next person is called. A nightly job ends yesterday's leftovers and writes `daily_stats`.
 - Web push turn alerts (`/push`, VAPID keys), using `push_subscriptions`.
+
+---
+
+## Session 7: live updates, jobs and turn alerts (2026-12-09)
+
+Branch: `session-07-live-jobs-alerts`
+
+### Built
+- **Live updates (Supabase Realtime, no data in the message):**
+  - Migration `20261209094153_realtime_jobs_push` adds triggers on `tickets`, `queues`, `counters` and `counter_queues`. They send an empty `changed` broadcast on `queue:<id>` and `business:<id>` (`easyq.broadcast_queue_change()`); a transfer also signals the old queue.
+  - RLS policies on `realtime.messages`: `queue:*` for `anon` and `authenticated`; `business:*` only for signed-in members of that business (through `easyq.is_member_topic()`, security definer).
+  - `lib/realtime.ts` joins private channels; `hooks/use-signals.ts` debounces signals (250 ms), re-fetches through the API client and sets the poll rate: 30 s while joined, 5 s without realtime.
+  - `useTicketLive` (queue topic), `useStaffLive` (business topic), and `useLive` with optional topics: the TV display uses its queues' topics and the Counters grid uses the business topic.
+- **Hold time → missed (minute job):**
+  - New access level `internal`, and `jobTick: POST /v1/internal/jobs/tick`. `route()` checks `x-job-secret` against `JOB_SECRET` with a constant-time comparison; the API client refuses internal endpoints.
+  - `JobService.tick()`: every called ticket not checked in whose hold (business `holdTimeSeconds`) has run out becomes `missed`. If that counter is in use, not paused, still serves the queue and has nobody else called, it calls the next person (`TicketService.callNextFor`).
+  - New ports: `listAwaitingCheckIn()`, and `expireHold(id, calledAt, patch)`, a conditional update, so a check-in or "call again" racing the job wins.
+  - `easyq.tick()` reads the URL and secret from Supabase Vault and calls `net.http_post`. pg_cron runs `easyq-tick` every minute. `pnpm db:jobs:setup` stores the Vault secrets.
+- **Nightly job,** `easyq.nightly()` in plain SQL, scheduled `30 21 * * *` UTC (03:00 IST):
+  - Ends earlier days' leftovers: waiting → left, called → missed, serving → served.
+  - Upserts `daily_stats` for the last 7 finished days.
+  - Renames tickets older than 90 days to "Guest".
+  - Deletes push subscriptions of ended tickets and any older than 2 days.
+  - Demo reset is session 8.
+- **Web push:**
+  - `PushSender` port and `noPush`. New `packages/push` (`web-push` 3.6.7, VAPID; 404/410 → "gone").
+  - `PushSubscriptionRepository` (upsert by endpoint, `listByTickets`, atomic `claim`, delete).
+  - `push_subscriptions` gains `almost_sent_at`, `turn_sent_at`, a required `ticket_id` and a foreign key to the ticket (cascade).
+  - `NotificationService`:
+    - `subscribe` refuses ended tickets, or when the business has alerts off.
+    - `queueChanged` sends "Almost your turn · A-31" and "It's your turn · A-31" once per subscription.
+    - Errors are logged, never thrown.
+  - `TicketService` runs it after call next, leave, move back, no-show, transfer, served and remove; the tick runs it after expiring holds.
+  - `PublicTicket.pushKey` is the VAPID public key, or null when alerts are off.
+  - `POST /v1/public/tickets/:token/push` is implemented; no contract endpoint returns 501 any more.
+- **Browser:**
+  - `public/sw.js`: shows the alert with vibration; a tap focuses or opens the ticket.
+  - `app/manifest.ts`, with no `start_url`, so a home-screen app opens the ticket it was added from. Icons come from `app/icon.tsx` (192/512) and the existing `app/apple-icon.tsx`. `appleWebApp` metadata and theme colour.
+  - `components/customer/turn-alerts.tsx` on the waiting and almost screens:
+    - "Alert me when it's my turn" asks for permission from the tap.
+    - Once granted, it subscribes again automatically (for example after a rejoin).
+    - When blocked, it says the page will chime instead.
+    - On iPhone outside a home-screen app it shows an "Add to Home Screen" guide (3 steps).
+  - `hooks/use-turn-alerts.ts`, using the core rule `turnAlert(prev, next)`: chime (three times for "your turn"), vibration, and a flashing tab title until the tab is looked at. `lib/chime.ts` now uses one shared AudioContext, unlocked on the first tap.
+  - Copy: "We'll alert you when you're 2nd in line, and again when it's your turn".
+- **Tests:** 291 in total (previously 232).
+  - core: 119 (job service 10, notifications 9, `turnAlert`/`ordinal`/`holdTimeWords`)
+  - db: 137 (core's suite on Postgres, plus: `claim` under concurrency, re-subscribe and cascade, nightly leftovers/stats/anonymise/prune, broadcast triggers installed and harmless without Realtime)
+  - web: 23 (tick 401/200 and a missed ticket shown on the ticket page; push route 409 without keys and 400 on a bad body; internal endpoints refuse a signed-in owner)
+  - push: 4 (including real payload encryption)
+  - auth: 3; contracts: 5
+- **Checked on Supabase:**
+  - Migration applied: both pg_cron jobs, both policies, `pg_cron` and `pg_net`.
+  - An anonymous client joins `queue:<id>` in about 0.4 s and gets the signal before the join request even returns; `business:<id>` is refused to anon ("Unauthorized").
+  - In Chrome: the ticket page switched to "Almost your turn" from a leave done elsewhere, with one re-fetch and then no 5 s polling (1 request in 14 s). The TV display re-fetched straight after a leave.
+  - `curl` tick: 401 without the secret; with it, `{"expired":2,"called":1}`. It expired two stale demo holds from earlier sessions and called the next person.
+
+### Decisions
+- **One `pushKey` field instead of two** (`pushAlerts` plus key): null already means "don't offer alerts".
+- **Turn alerts only:** "almost" and "your turn", each claimed once per subscription. "Call again" doesn't alert twice; the in-page chime covers it.
+- **The tick calls the next person only for the counter that lost its customer,** and only if that counter is free. A queue that is closed still gets called; closing only stops joins, as before.
+- **A wrong or missing job secret is 401;** with no `JOB_SECRET` configured, everyone is refused (and a warning is logged). No new error code.
+- **Job functions live in schema `easyq`** (not exposed by Supabase's REST API), and `EXECUTE` is revoked from `PUBLIC`.
+- **The tick URL and secret are in Vault,** so after the NestJS move only `pnpm db:jobs:setup` changes.
+- **`@easyq/core/rules/customer`** is exported as a subpath, so the ticket page imports `turnAlert` without the rest of core.
+
+### Known issues / notes
+- **Production needs env vars before the minute job can work.** Vercel needs `JOB_SECRET` (the same value now in Vault), `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. Until this branch is deployed with them, pg_cron's call gets 404 or 401 every minute (harmless). Vault points at `https://easyq-psi.vercel.app/api/v1/internal/jobs/tick`.
+- **`VAPID_SUBJECT` in `.env.local` is a placeholder** (`mailto:alerts@easyq.app`). Use a real contact address in Vercel.
+- **Actions that move a queue are slower:** leave took about 1.6 s from a laptop to the Seoul database, against 0.8 s for a read, because the alert check and the extra writes add round trips. Watch this on Vercel.
+- **The first Realtime join on a fresh project** logged "MissingPartition" once; the client retried and joined. It doesn't recur.
+- **The demo's yesterday tickets** (for example a waiting B-03) stay on the TV until the first nightly run ends them.
+- **Not yet verified on real phones:** alerts on a locked Android phone and on an iPhone home-screen app. They need the deployed app with VAPID keys (steps in the PR).
+- **Dev server:** once during testing, the Next dev server got stuck in a reload loop on every page; a restart fixed it.
+
+### Next session
+**Session 8: demo account.** City Clinic (`is_demo`, open 24 h): 3 queues (A/B/C), 4 counters, an owner and 4 staff, about 11,000 tickets over two months built through the core services with past timestamps, about 3,000 ratings, and 8–15 people always waiting.
+- `pnpm db:seed:demo`.
+- The minute tick also moves the demo: joins one or two fake customers, and each demo counter calls, serves or marks a no-show.
+- The nightly job deletes demo tickets older than two months and resets the demo's queues, counters and settings.
+- A "Try the demo" button lands in the owner dashboard with nothing to set up.

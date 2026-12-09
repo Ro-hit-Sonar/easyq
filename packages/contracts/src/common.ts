@@ -185,6 +185,11 @@ export const PublicTicket = z.object({
   canMoveBack: z.boolean(),
   /** How many places a move back steps. */
   moveBackPlaces: z.number().int().positive(),
+  /**
+   * The server's web push (VAPID) public key, to subscribe this ticket to turn alerts.
+   * Null when the business has turned alerts off or the server cannot send push.
+   */
+  pushKey: z.string().nullable(),
 })
 export type PublicTicket = z.infer<typeof PublicTicket>
 

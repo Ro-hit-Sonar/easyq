@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { PublicTicket } from "@easyq/contracts"
 import { api, isApiError } from "@/lib/api-client"
-
-const POLL_MS = 5000
+import { queueTopic } from "@/lib/realtime"
+import { useSignals } from "./use-signals"
 
 export type TicketConnection = "loading" | "live" | "offline" | "not_found"
 
@@ -22,8 +22,8 @@ const isSettled = (t: PublicTicket) =>
   t.stage === "left" || (t.stage === "served" && t.feedbackGiven) || t.replacedByToken !== null
 
 /**
- * The live state of one ticket. Polls for now; session 7 swaps the inside
- * for a realtime "queue changed" channel without changing any page.
+ * The live state of one ticket. It listens on its queue's realtime channel and re-fetches through
+ * the API when the queue changes, with a 30 s poll as a safety net (5 s without realtime).
  */
 export function useTicketLive(token: string): TicketLive {
   const [ticket, setTicket] = useState<PublicTicket | null>(null)
@@ -55,13 +55,18 @@ export function useTicketLive(token: string): TicketLive {
     setTicket(null)
     setConnection("loading")
     void refresh()
+  }, [refresh])
 
+  const settled = ticket !== null && isSettled(ticket)
+  const { pollMs } = useSignals(ticket && !settled ? [queueTopic(ticket.queueId)] : [], () => void refresh())
+
+  useEffect(() => {
     const tick = () => {
       if (document.visibilityState !== "visible") return
       if (latest.current && isSettled(latest.current)) return
       void refresh()
     }
-    const interval = setInterval(tick, POLL_MS)
+    const interval = setInterval(tick, pollMs)
     const onWake = () => tick()
     document.addEventListener("visibilitychange", onWake)
     window.addEventListener("online", onWake)
@@ -70,7 +75,7 @@ export function useTicketLive(token: string): TicketLive {
       document.removeEventListener("visibilitychange", onWake)
       window.removeEventListener("online", onWake)
     }
-  }, [refresh])
+  }, [refresh, pollMs])
 
   return { ticket, connection, refresh, replace }
 }

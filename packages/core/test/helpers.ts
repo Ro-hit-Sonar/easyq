@@ -2,7 +2,7 @@ import { DEFAULT_SETTINGS } from "../src/defaults"
 import { createInMemoryRepositories } from "../src/memory/repositories"
 import { silentLogger } from "../src/logger"
 import type { Actor } from "../src/actor"
-import type { Clock, Identity, IdGenerator, Repositories } from "../src/ports"
+import type { Clock, Identity, IdGenerator, PushMessage, PushSender, Repositories } from "../src/ports"
 import { createServices } from "../src/services"
 
 export class FakeClock implements Clock {
@@ -37,10 +37,25 @@ export const otherOwner: Actor = { userId: "u-other", businessId: "biz-2", role:
  */
 const testRepos = (globalThis as { __easyqTestRepos?: () => Promise<Repositories> }).__easyqTestRepos
 
-export async function setup() {
+/** A push sender that records what it would have sent. */
+export class FakePush implements PushSender {
+  readonly publicKey = "test-vapid-key"
+  readonly sent: Array<{ endpoint: string } & PushMessage> = []
+  /** Endpoints the push service reports as unsubscribed. */
+  readonly gone = new Set<string>()
+  failing = false
+  async send(sub: { endpoint: string }, message: PushMessage) {
+    if (this.failing) throw new Error("push service down")
+    if (this.gone.has(sub.endpoint)) return "gone" as const
+    this.sent.push({ endpoint: sub.endpoint, ...message })
+    return "sent" as const
+  }
+}
+
+export async function setup(options: { push?: PushSender } = {}) {
   const repos = testRepos ? await testRepos() : createInMemoryRepositories()
   const clock = new FakeClock()
-  const services = createServices(repos, { clock, ids: sequentialIds(), logger: silentLogger })
+  const services = createServices(repos, { clock, ids: sequentialIds(), logger: silentLogger, push: options.push })
   for (const id of ["biz-1", "biz-2"]) {
     await repos.businesses.create({
       id,

@@ -119,6 +119,31 @@ describe("authorization", () => {
     }
   })
 
+  it("internal job endpoints refuse everyone without the job secret, even a signed-in owner", async () => {
+    const internal = (Object.entries(endpoints) as [EndpointName, Endpoint][]).filter(([, e]) => e.access === "internal")
+    expect(internal.map(([name]) => name)).toEqual(["jobTick"])
+    process.env.JOB_SECRET = "test-job-secret"
+    try {
+      for (const [name, e] of internal) {
+        for (const as of [null, "demoOwner"] as const) {
+          const res = await call(name, e.path, undefined, as)
+          expect(res.status, `${name} as ${as}`).toBe(401)
+        }
+        const wrong = req(e.method, e.path, undefined, null)
+        wrong.headers.set("x-job-secret", "nope")
+        expect((await handlerFor(e)(wrong)).status).toBe(401)
+      }
+    } finally {
+      delete process.env.JOB_SECRET
+    }
+  })
+
+  it("every endpoint has a known access level", () => {
+    for (const [name, e] of Object.entries(endpoints) as [EndpointName, Endpoint][]) {
+      expect(["public", "user", "staff", "owner", "display", "internal"], name).toContain(e.access)
+    }
+  })
+
   it("an invite link makes the person staff: counter work yes, owner work no", async () => {
     const preview = await (await handlerFor(endpoints.getInvite)(req("GET", `/v1/public/invites/${a.token}`, undefined, null))).json()
     expect(preview.invite).toMatchObject({ businessName: "easyQ Demo", role: "staff" })

@@ -106,3 +106,25 @@ describe("nextOpening (Asia/Kolkata, +05:30)", () => {
     expect(zonedTimeToUtc({ year: 2026, month: 12, day: 1, hour: 9, minute: 0 }, "Europe/London").toISOString()).toBe("2026-12-01T09:00:00.000Z")
   })
 })
+
+describe("turnAlert", () => {
+  it("alerts on reaching the almost position and on being called, never on first load", async () => {
+    const { turnAlert } = await import("../src/rules/customer")
+    expect(turnAlert(null, "your_turn")).toBeNull()
+    expect(turnAlert("waiting", "almost")).toBe("almost")
+    expect(turnAlert("almost", "almost")).toBeNull()
+    expect(turnAlert("waiting", "your_turn")).toBe("turn")
+    expect(turnAlert("almost", "your_turn")).toBe("turn")
+    expect(turnAlert("your_turn", "checked_in")).toBeNull()
+    expect(turnAlert("missed", "almost")).toBeNull()
+  })
+
+  it("words positions and hold times", async () => {
+    const { ordinal, holdTimeWords } = await import("../src/rules/customer")
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 112].map(ordinal)).toEqual(["1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "112th"])
+    expect(holdTimeWords(120)).toBe("2 minutes")
+    expect(holdTimeWords(60)).toBe("1 minute")
+    expect(holdTimeWords(45)).toBe("45 seconds")
+    expect(holdTimeWords(90)).toBe("90 seconds")
+  })
+})
