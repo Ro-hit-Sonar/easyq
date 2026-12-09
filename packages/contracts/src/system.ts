@@ -12,4 +12,12 @@ export const JobTickResponse = z.object({
   expired: z.number().int(),
   /** People called to a counter in their place. */
   called: z.number().int(),
+  /** What the demo simulation did this minute (zero outside the demo). */
+  demo: z.object({
+    joined: z.number().int(),
+    called: z.number().int(),
+    served: z.number().int(),
+    noShows: z.number().int(),
+    left: z.number().int(),
+  }),
 })

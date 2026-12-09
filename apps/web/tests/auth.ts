@@ -1,4 +1,4 @@
-import type { AuthVerifier, Identity } from "@easyq/core"
+import type { AuthVerifier, DemoSignIn, Identity } from "@easyq/core"
 import { configureForTests } from "@/lib/server/services"
 
 /** Test accounts: the bearer token `token-<key>` signs in as that identity. */
@@ -7,6 +7,8 @@ export const people = {
   ownerB: { userId: "user-owner-b", email: "bea@otherclinic.in", name: "Bea Owner" },
   newcomer: { userId: "user-newcomer", email: "new@person.in", name: "New Person" },
   staffA: { userId: "user-staff-a", email: "vikram@easyq-demo.in", name: "Vikram Gill" },
+  /** The City Clinic demo owner login. */
+  clinicOwner: { userId: "user-clinic-owner", email: "owner@demo.easyq.app", name: "Dr. Neha Arora" },
 } satisfies Record<string, Identity>
 export type Person = keyof typeof people
 
@@ -19,10 +21,17 @@ const fakeVerifier: AuthVerifier = {
   },
 }
 
-/** A fresh in-memory app whose demo owner is the `demoOwner` account. */
+/** A fresh in-memory app whose fixture owner is the `demoOwner` account. */
 export async function freshApp() {
   const app = await configureForTests(fakeVerifier)
   await app.repos.staff.update("demo-owner", { userId: people.demoOwner.userId })
+  return app
+}
+
+/** A fresh app that also holds City Clinic (a day of history), owned by the `clinicOwner` account. */
+export async function freshDemoApp(demoSignIn?: DemoSignIn) {
+  const app = await configureForTests(fakeVerifier, { demo: true, demoSignIn })
+  await app.repos.staff.update("cc-owner", { userId: people.clinicOwner.userId })
   return app
 }
 

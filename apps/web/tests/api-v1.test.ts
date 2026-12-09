@@ -201,6 +201,6 @@ describe("/api/v1 handlers", () => {
     expect(body.queues[0]).toMatchObject({ name: "Pharmacy", serviceMinutes: 3 })
     expect(body.counters[0].queueIds).toEqual([body.queues[0].id])
     expect(body.staff[0]).toMatchObject({ name: "New Person", role: "manager" })
-    expect(body.business.slug).toBe("easyq-demo") // the demo keeps its links
+    expect(body.business.slug).toBe("easyq-demo") // same name, so the same slug
   })
 })

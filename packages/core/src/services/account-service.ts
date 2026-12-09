@@ -30,7 +30,14 @@ export class AccountService {
       user: { id: identity.userId, email: identity.email, name: identity.name || member?.name || identity.email },
       membership:
         member && business
-          ? { businessId: business.id, businessName: business.name, role: member.role, staffId: member.id, counterId: member.counterId }
+          ? {
+              businessId: business.id,
+              businessName: business.name,
+              role: member.role,
+              staffId: member.id,
+              counterId: member.counterId,
+              isDemo: business.isDemo,
+            }
           : null,
     }
   }

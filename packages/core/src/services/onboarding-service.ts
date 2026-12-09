@@ -4,6 +4,7 @@ import { type Actor, assertOwner } from "../actor"
 import { notFound, validation } from "../errors"
 import { toBusiness } from "../mappers"
 import type { ServiceDeps } from "./deps"
+import { assertNotDemo } from "./demo-service"
 import type { AccountService } from "./account-service"
 import type { Identity } from "../ports"
 import { DEFAULT_SETTINGS, DEFAULT_TIMEZONE } from "../defaults"
@@ -39,9 +40,9 @@ export class OnboardingService {
     const { businesses } = this.deps.repos
     const business = await businesses.findById(actor.businessId)
     if (!business) throw notFound("Business")
+    await assertNotDemo(this.deps, business.id, "Running setup again")
 
-    // The demo keeps its slug so its posters keep working; a new business gets one from its name.
-    const slug = business.isDemo ? business.slug : await this.uniqueSlug(input.businessName, business.id)
+    const slug = await this.uniqueSlug(input.businessName, business.id)
     const updated = await businesses.update(business.id, {
       name: input.businessName,
       kind: input.kind,

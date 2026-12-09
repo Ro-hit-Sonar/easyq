@@ -8,6 +8,8 @@ export const Membership = z.object({
   role: Role,
   staffId: Id,
   counterId: Id.nullable(),
+  /** The shared demo business: changes reset nightly, and sign-out only ends this browser's session. */
+  isDemo: z.boolean(),
 })
 export type Membership = z.infer<typeof Membership>
 
@@ -26,4 +28,12 @@ export const InvitePreviewResponse = z.object({
     role: Role,
     email: z.string(),
   }),
+})
+
+/** "Try the demo": which demo login to sign in as. */
+export const DemoSessionBody = z.object({ role: z.enum(["owner", "staff"]) })
+
+/** A Supabase session for the demo account; the browser hands it to `supabase.auth.setSession()`. */
+export const DemoSessionResponse = z.object({
+  session: z.object({ accessToken: z.string().min(1), refreshToken: z.string().min(1) }),
 })

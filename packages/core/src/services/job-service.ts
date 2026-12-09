@@ -3,6 +3,7 @@ import type { z } from "zod"
 import type { BusinessRecord } from "../ports"
 import { holdExpiresAt } from "../rules/customer"
 import type { ServiceDeps } from "./deps"
+import type { DemoService } from "./demo-service"
 import type { NotificationService } from "./notification-service"
 import type { TicketService } from "./ticket-service"
 
@@ -15,6 +16,7 @@ export class JobService {
     private readonly deps: ServiceDeps,
     private readonly tickets: TicketService,
     private readonly notifications: NotificationService,
+    private readonly demo?: DemoService,
   ) {}
 
   /**
@@ -50,6 +52,8 @@ export class JobService {
 
     for (const queueId of changedQueues) await this.notifications.queueChanged(queueId)
     if (expired > 0) this.deps.logger.info("jobs.tick", { expired, called })
-    return { expired, called }
+    // Then the demo clinic moves on by a minute (it calls its own alerts through TicketService).
+    const demo = this.demo ? await this.demo.simulate() : { joined: 0, called: 0, served: 0, noShows: 0, left: 0 }
+    return { expired, called, demo }
   }
 }

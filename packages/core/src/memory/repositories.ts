@@ -44,6 +44,10 @@ export class InMemoryBusinessRepository implements BusinessRepository {
     return row ? clone(row) : null
   }
 
+  async listDemo() {
+    return [...this.rows.values()].filter((b) => b.isDemo).map(clone)
+  }
+
   async create(record: BusinessRecord) {
     this.rows.set(record.id, clone(record))
     return clone(record)
@@ -147,6 +151,13 @@ export class InMemoryTicketRepository implements TicketRepository {
   async claimNext(queueId: string, patch: TicketPatch) {
     const head = nextToCall(await this.listWaiting(queueId))
     return head ? this.update(head.id, patch) : null
+  }
+
+  async listActiveByBusiness(businessId: string) {
+    return [...this.rows.values()]
+      .filter((t) => t.businessId === businessId && (t.status === "called" || t.status === "serving"))
+      .sort((a, b) => (a.calledAt?.getTime() ?? 0) - (b.calledAt?.getTime() ?? 0))
+      .map(clone)
   }
 
   async listAwaitingCheckIn() {

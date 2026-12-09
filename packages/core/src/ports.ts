@@ -136,6 +136,8 @@ export type ContactRecord = z.output<typeof ContactBody> & { id: string; created
 export interface BusinessRepository {
   findById(id: string): Promise<BusinessRecord | null>
   findBySlug(slug: string): Promise<BusinessRecord | null>
+  /** Businesses flagged `isDemo` (the minute job moves their queues). */
+  listDemo(): Promise<BusinessRecord[]>
   create(record: BusinessRecord): Promise<BusinessRecord>
   update(id: string, patch: BusinessPatch): Promise<BusinessRecord>
 }
@@ -166,6 +168,8 @@ export interface TicketRepository {
    * counters calling at once never get the same customer.
    */
   claimNext(queueId: string, patch: TicketPatch): Promise<TicketRecord | null>
+  /** A business's called and serving tickets, any day, oldest call first (who each counter has now). */
+  listActiveByBusiness(businessId: string): Promise<TicketRecord[]>
   /** Called tickets nobody has checked in yet, across every business (the minute job's input). */
   listAwaitingCheckIn(): Promise<TicketRecord[]>
   /**
@@ -271,6 +275,23 @@ export interface Identity {
 export interface AuthVerifier {
   verify(token: string): Promise<Identity | null>
 }
+
+/** A Supabase session minted for a demo login. */
+export interface DemoSession {
+  accessToken: string
+  refreshToken: string
+}
+
+/**
+ * Signs in as one of the shared demo logins on the server, so visitors never see the password.
+ * packages/auth implements it with Supabase's password grant; null when demo logins aren't configured.
+ */
+export interface DemoSignIn {
+  signIn(role: "owner" | "staff"): Promise<DemoSession | null>
+}
+
+/** A number in [0, 1). Injected so the demo simulation is repeatable in tests and in the seed. */
+export type Random = () => number
 
 export interface Clock {
   now(): Date

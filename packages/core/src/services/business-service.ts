@@ -5,6 +5,7 @@ import { notFound, validation } from "../errors"
 import { toBusiness } from "../mappers"
 import type { BusinessRecord } from "../ports"
 import type { ServiceDeps } from "./deps"
+import { assertNotDemo } from "./demo-service"
 
 /** Opening hours must close after they open. */
 function assertHours(hours: Settings["openingHours"]): void {
@@ -24,6 +25,7 @@ export class BusinessService {
   async update(actor: Actor, input: z.output<typeof UpdateBusinessBody>): Promise<Business> {
     assertOwner(actor)
     await this.business(actor.businessId)
+    await assertNotDemo(this.deps, actor.businessId, "Renaming the demo business")
     const updated = await this.deps.repos.businesses.update(actor.businessId, input)
     this.deps.logger.info("business.updated", { businessId: actor.businessId, fields: Object.keys(input) })
     return toBusiness(updated)

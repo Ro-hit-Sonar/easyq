@@ -160,6 +160,7 @@ model Ticket {
   /// The waiting line: position is this order, never a stored number.
   @@index([queueId, status, joinedAt, number])
   @@index([businessId, serviceDay])
+  @@index([businessId, status])
   @@map("tickets")
 }
 
@@ -263,4 +264,14 @@ model DailyStat {
   @@id([queueId, serviceDay])
   @@index([businessId, serviceDay])
   @@map("daily_stats")
+}
+
+/// The demo's seeded state (session 8): business fields, settings, queues, counters, counter_queues,
+/// staff and the demo logins. `pnpm db:seed:demo` writes it; easyq.nightly() restores from it.
+model DemoBaseline {
+  businessId String   @id @map("business_id")
+  snapshot   Json
+  savedAt    DateTime @default(now()) @map("saved_at") @db.Timestamptz(3)
+
+  @@map("demo_baselines")
 }

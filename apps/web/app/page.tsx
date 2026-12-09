@@ -6,6 +6,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { CtaBand, SiteFooter } from "@/components/site-footer";
 import { IntroVideo, playIntroVideo } from "@/components/marketing/intro-video";
+import { TryDemoButton } from "@/components/auth/demo";
 import {
   AverageWaitChip,
   BentoPhone,
@@ -92,6 +93,7 @@ export default function HomePage() {
                 </svg>
               </span>
             </Link>
+            <TryDemoButton />
             <a
               href="#how-it-works"
               className="flex h-14 items-center rounded-full bg-white px-[26px] text-[17px] font-semibold text-ink"

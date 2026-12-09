@@ -15,6 +15,13 @@ const ServerEnv = z.object({
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().optional(),
+  /** The browser's Supabase key; the server uses it to sign in the shared demo logins. */
+  SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
+  /** "Try the demo": the demo logins (emails default to DEMO_LOGIN_EMAILS). No password, no demo button. */
+  DEMO_OWNER_EMAIL: z.string().optional(),
+  DEMO_OWNER_PASSWORD: z.string().optional(),
+  DEMO_STAFF_EMAIL: z.string().optional(),
+  DEMO_STAFF_PASSWORD: z.string().optional(),
 })
 
 export const serverEnv = ServerEnv.parse({
@@ -26,6 +33,11 @@ export const serverEnv = ServerEnv.parse({
   VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY || undefined,
   VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY || undefined,
   VAPID_SUBJECT: process.env.VAPID_SUBJECT || undefined,
+  SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || undefined,
+  DEMO_OWNER_EMAIL: process.env.DEMO_OWNER_EMAIL || undefined,
+  DEMO_OWNER_PASSWORD: process.env.DEMO_OWNER_PASSWORD || undefined,
+  DEMO_STAFF_EMAIL: process.env.DEMO_STAFF_EMAIL || undefined,
+  DEMO_STAFF_PASSWORD: process.env.DEMO_STAFF_PASSWORD || undefined,
 })
 
 /**

@@ -556,3 +556,82 @@ Branch: `session-07-live-jobs-alerts`
 - The minute tick also moves the demo: joins one or two fake customers, and each demo counter calls, serves or marks a no-show.
 - The nightly job deletes demo tickets older than two months and resets the demo's queues, counters and settings.
 - A "Try the demo" button lands in the owner dashboard with nothing to set up.
+
+---
+
+## Session 8: demo account (2026-12-09)
+
+Branch: `session-08-demo`
+
+### Built
+- **City Clinic, the demo** (`packages/db/seed/demo.ts`). It is `is_demo` and open 24 h, so it is live in any time zone.
+  - Services: General consultation (A), Lab tests (B), Pharmacy (C).
+  - Four counters.
+  - Team: owner Dr. Neha Arora, plus Priya, Arjun (manager), Sara and Vikram.
+- **Two months of history through the real services.** `buildDemoHistory()` runs `DemoService.step` → `TicketService` minute by minute on in-memory repositories with a stepping clock, then the result is bulk-inserted. Every rule applies, and it takes about 10 s instead of hours of round trips to Seoul.
+  - On Supabase: 11,314 tickets, 3,108 ratings (average 4.5), about 4% no-shows and 2% who left.
+  - Morning and evening peaks, quieter weekends.
+- **`pnpm db:seed:demo`** (`seed/demo-run.ts`; `pnpm db:seed` is the same):
+  - Creates or finds the two demo logins, using only the publishable key.
+  - Replaces every demo business, including the old "easyQ Demo" and its test activity.
+  - Inserts the history in one transaction, with the ticket triggers off: no 11,000 events or broadcasts.
+  - Saves the baseline and writes 61 days of `daily_stats`.
+  - Takes about 20 s against Supabase.
+- **One traffic model** (`core/rules/demo.ts`): arrivals by hour and weekday, per-service share, no-show, leave and feedback rates, names, ratings and a seeded RNG. The history seed and the live simulation both use it, so today's bar looks like every other day.
+- **Live simulation in the minute tick** (`DemoService.simulate`, called from `JobService.tick`; `JobTickResponse.demo` reports what it did). Each minute, per demo business:
+  - Simulated customers arrive (Poisson), keeping each line between its floor and cap (8–15 waiting in all).
+  - A few simulated customers walk away.
+  - Each simulated counter checks in, serves (sometimes with a rating) or no-shows its customer, then calls the next one while the line is above its floor.
+  - A line with a real visitor in it moves at full speed. A visitor joining at 03:00 IST is called within about 20 minutes, and simulated arrivals top the line back up.
+  - Counters whose staff member has a login (Counter 1, the demo staff's) are never driven, so a visitor can run that counter by hand.
+  - Visitors' own tickets are never checked in or served for them; the hold time applies as usual.
+- **Nightly reset** (migration `20261209143306_demo`):
+  - New table `demo_baselines`.
+  - `easyq.save_demo_baseline(id)` snapshots the business, settings, queues, counters, counter_queues, staff and the demo logins' auth rows.
+  - `easyq.reset_demo()` runs at the end of `easyq.nightly()`. It deletes demo history older than 60 days, restores everything from the baseline and deletes anything a visitor added.
+  - `easyq.restore_demo_logins()` runs every 5 min (new pg_cron job `easyq-demo-logins`) and nightly. It puts back the demo logins' password, email and metadata.
+  - `easyq.refresh_daily_stats(days)` was pulled out of the nightly job.
+  - The tick's pg_net timeout went from 10 s to 30 s.
+  - New index on `tickets(business_id, status)`.
+- **Guards:** `assertNotDemo` → new error `DEMO_LOCKED` (403) for deleting a service or counter, inviting, removing or re-roling staff, renaming the business, and re-running setup. Settings, opening and closing queues, renaming services and assigning counters stay open, because they reset.
+- **"Try the demo":**
+  - New endpoint `POST /v1/public/demo/session { role }` → `DemoService.session` → the `DemoSignIn` port. `packages/auth` implements it with Supabase's password grant on the server, so the password never reaches the browser. The browser calls `supabase.auth.setSession`.
+  - Home page: a "Try the demo" button → `/dashboard/overview`.
+  - `/login`: a "Just looking? Try City Clinic" card with Demo owner (dashboard, analytics, settings) and Demo staff (counter screen).
+  - `Membership.isDemo` drives a demo banner on the staff screens, and a demo sign-out uses `scope: "local"` so one visitor logging out doesn't sign out everyone else.
+- **Test fixture split:** the old small demo is now `seed/fixture.ts` (`seedFixture`, not a demo), which the handler tests use, so they keep testing real-owner behaviour. The in-memory app seeds City Clinic with a week of history.
+- **Faster time helpers:** `serviceDay`/`wallTime` reuse one `Intl.DateTimeFormat` per time zone.
+- `apps/web/vercel.json`: `"regions": ["icn1"]` (Seoul, next to the database).
+- **Tests:** 333 in total (previously 291).
+  - core: 134 (demo rules, simulation, guards, `/me` flag, sessions)
+  - db: 157 (core's suite on Postgres, 60-day history checks, seed, and the nightly reset on Postgres)
+  - web: 27 (demo session 200/501/400, `/me` and venue, `DEMO_LOCKED` over HTTP, tick with demo counts)
+  - auth: 6; push: 4; contracts: 5
+- **Checked on Supabase and in Chrome:**
+  - Migration applied; seed ran; baseline holds 3 queues, 5 staff and 2 logins; all three cron jobs are scheduled.
+  - A visitor's password change made the demo staff login fail (501) until `restore_demo_logins()` put it back (200).
+  - Production build in Chrome: Demo owner on `/login` → overview with the banner. Today has 131 served with the 10 am and 6 pm peaks. Month shows 5,292 served, compared with the month before. Counter 1 is paused for Priya.
+  - `/v/city-clinic` shows 8 waiting across the three services. No console errors.
+
+### Decisions
+- **History is simulated in memory, then bulk-inserted** (the PDF said "call the core services with past timestamps"; it still does, just not over the network).
+- **About 185 a day, 8+ always waiting:** by Little's law the average wait is about an hour, so the demo's target wait is 60 min. "A call every minute or two" around the clock would have meant 5× the volume, and a 5×-taller bar for today on the chart.
+- **Demo logins are buttons, not printed passwords.** The passwords live in server env (`DEMO_OWNER_PASSWORD`, `DEMO_STAFF_PASSWORD`). Emails default to `owner@demo.easyq.app` / `staff@demo.easyq.app`.
+- **The baseline lives in the database,** so the reset is plain SQL (rule 6) and the seed stays the one source of truth.
+- **Simulated customers are recognised by name** (`isSimulatedName`); there is no extra column.
+
+### Known issues / notes
+- **Vercel needs** `DEMO_OWNER_PASSWORD` and `DEMO_STAFF_PASSWORD` (the same values now in `apps/web/.env.local`), on top of session 7's `JOB_SECRET` and VAPID keys. Without them the demo buttons say the demo isn't available.
+- **`vercel.json` is in `apps/web`.** If the Vercel project's Root Directory isn't `apps/web`, set the Function Region to Seoul (icn1) in Project Settings → Functions instead.
+- **The tick takes about 1.5–2.5 s** from a laptop to Seoul. From `icn1` it should be well under that.
+- **The `next dev` reload loop is back** (every page reloads itself, including `/pricing`; restarting didn't help). Production builds are fine. Worth a look in session 9.
+- **The overview reads raw tickets** (about 5,000 a month for the demo); `daily_stats` could serve the longer ranges later.
+- **A visitor who changes a demo password breaks that login for up to 5 minutes,** until `restore_demo_logins()` runs.
+
+### Next session
+**Session 9: tests, deploy and README.**
+- Contract tests over HTTP against `API_URL`.
+- Playwright: join, called, served; leave; missed then rejoin; owner A blocked from owner B.
+- Sentry free tier, `/v1/health`, and the GitHub Actions keep-alive ping.
+- Production deploy on Vercel Hobby with Supabase free.
+- README with the demo login and the 45-second promo video.

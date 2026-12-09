@@ -273,6 +273,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@easyq/auth':
+        specifier: workspace:*
+        version: link:../auth
       '@easyq/contracts':
         specifier: workspace:*
         version: link:../contracts

@@ -183,6 +183,11 @@ export class PrismaBusinessRepository implements BusinessRepository {
     return row ? toBusiness(row) : null
   }
 
+  async listDemo() {
+    const rows = await this.db.business.findMany({ where: { isDemo: true }, include: withSettings, orderBy: { createdAt: "asc" } })
+    return rows.map(toBusiness)
+  }
+
   async create(record: BusinessRecord) {
     const { settings, ...business } = record
     const row = await this.db.business.create({
@@ -300,6 +305,14 @@ export class PrismaTicketRepository implements TicketRepository {
       if (!head) return null
       return toTicket(await tx.ticket.update({ where: { id: head.id }, data: patch }))
     })
+  }
+
+  async listActiveByBusiness(businessId: string) {
+    const rows = await this.db.ticket.findMany({
+      where: { businessId, status: { in: ["called", "serving"] } },
+      orderBy: [{ calledAt: "asc" }, { id: "asc" }],
+    })
+    return rows.map(toTicket)
   }
 
   async listAwaitingCheckIn() {
