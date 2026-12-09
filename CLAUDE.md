@@ -43,26 +43,32 @@ apps/web/              Next.js 16 app: pages, components, thin /api/v1 route han
   lib/poster.ts        QR + A4 poster PNG rendering; lib/chime.ts chimes (counter check-in, turn alerts; unlocked by a tap)
   lib/api-client.ts    the ONLY place the frontend calls fetch; one typed function per endpoint; sends the Bearer token
   lib/supabase.ts      browser Supabase client, for sign-in/out and content-free realtime signals ONLY (never data); lib/auth-routing.ts home per role, ?next= check
-  components/auth/     AuthProvider/useAuth (session + /v1/me), RequireAuth guard, AccountMenu, Google button
+  components/auth/     AuthProvider/useAuth (session + /v1/me), RequireAuth guard, AccountMenu, Google button,
+                       demo.tsx ("Try the demo" button, login-page demo accounts, demo banner on staff screens)
   app/login, app/auth/callback, app/reset-password, app/invite/[token]   sign-in pages; /setup step 1 is sign-up
   lib/env.ts           browser-safe env (NEXT_PUBLIC_API_URL)
   lib/server/          server-only: env, services container (createServices, push sender), http `route()` helper, rate limit
   app/api/v1/internal/jobs/tick   minute job (pg_cron → pg_net, `x-job-secret`); not in the API client
   tests/               handler tests (call the real route files)
 apps/api/              NestJS, added after session 9
-packages/auth/         Supabase access-token verifier (jose, JWKS) + `bearerToken()`; shared with NestJS later
+packages/auth/         Supabase access-token verifier (jose, JWKS) + `bearerToken()`; demo sign-in (password grant,
+                       publishable key) for "Try the demo" and the seed; shared with NestJS later
 packages/push/         web-push (VAPID) implementation of core's PushSender port; shared with NestJS later
 packages/contracts/    zod schemas, error shape, `endpoints` list (method, path, access, params/query/body/response)
 packages/core/         services (Account, Queue, Ticket, Counter, Business, Staff, Onboarding, Insights, Display, Contact, System,
-                       Notification — turn alerts, Job — the minute tick), repository interfaces (ports.ts, incl. PushSender),
+                       Notification — turn alerts, Job — the minute tick, Demo — demo sessions, guards and the
+                       minute-by-minute simulation), repository interfaces (ports.ts, incl. PushSender, DemoSignIn),
                        AppError, Actor, logger, in-memory repositories (also the test fakes),
                        rules/ (pure functions: customer.ts — ticket stage, wait estimate, hold expiry, opening hours;
-                       staff.ts — next to call, move back, average wait; insights.ts — ranges, totals, load)
+                       staff.ts — next to call, move back, average wait; insights.ts — ranges, totals, load;
+                       demo.ts — the demo's traffic model, shared by the history seed and the live simulation)
 packages/db/           Prisma: prisma/schema.prisma, prisma/migrations (SQL, incl. ticket_events trigger + RLS; session 7:
-                       broadcast triggers, realtime.messages policies, easyq.tick()/easyq.nightly() + pg_cron schedules),
+                       broadcast triggers, realtime.messages policies, easyq.tick()/easyq.nightly() + pg_cron schedules;
+                       session 8: demo_baselines, easyq.save_demo_baseline/reset_demo/restore_demo_logins/refresh_daily_stats),
                        scripts/setup-jobs.ts (`pnpm db:jobs:setup`: tick URL + secret into Supabase Vault),
-                       src/prisma/ (client over pg adapter, repositories for every port), seed/demo.ts (works on any repos),
-                       seed/run.ts (`pnpm db:seed`), test/db/ (Postgres-only tests; also runs core's service tests on Postgres)
+                       src/prisma/ (client over pg adapter, repositories for every port), seed/demo.ts (City Clinic +
+                       buildDemoHistory, works on any repos), seed/demo-run.ts (`pnpm db:seed:demo`), seed/fixture.ts
+                       (the tests' small business), test/db/ (Postgres-only tests; also runs core's service tests on Postgres)
 claude-design/easyQ Landing Page-project/*.dc.html   the design frames (serve the folder over HTTP to view)
 ```
 
@@ -84,6 +90,10 @@ Rules that follow from the layout:
 - A new repository method goes in `ports.ts`, the in-memory repo and the Prisma repo; core's tests then cover both (they run on Postgres from `packages/db` when `TEST_DATABASE_URL` is set). Tests must only use the port, never in-memory internals.
 - Concurrency lives in the repositories: `nextNumber` is one atomic upsert on `queue_day_counters`; `claimNext` uses `FOR UPDATE SKIP LOCKED`.
 - Schema changes: edit `schema.prisma`, run `pnpm db:migrate` (local DB), commit the migration, then `pnpm db:deploy` for Supabase. Every new table gets `ENABLE ROW LEVEL SECURITY` in its migration.
+- The demo (City Clinic, `is_demo`) is the only demo business. Anything destructive or outward (delete a queue or counter, invite, remove or re-role staff, rename the business, re-run setup) calls `assertNotDemo` and throws `DEMO_LOCKED` (403). Everything else is allowed and `easyq.nightly()` puts it back from `demo_baselines`.
+- The simulation only moves customers whose names come from `rules/demo.ts` (`isSimulatedName`) and only on counters no signed-in staff member owns. Visitors' tickets follow the normal rules (hold time, check-in).
+- Demo sessions are minted server-side (`POST /v1/public/demo/session`); demo sign-out uses `scope: "local"` because every visitor shares the login. `easyq.restore_demo_logins()` (every 5 min) undoes password/email changes to the demo logins.
+- A change to the demo's structure goes in `seed/demo.ts`; then run `pnpm db:seed:demo` (it rebuilds the history and re-saves the baseline).
 - `AGENTS.md` in `apps/web`: this Next.js version differs from older ones. Read `apps/web/node_modules/next/dist/docs/` before using a Next API.
 
 ## Design tokens (apps/web/tailwind.config.ts)
@@ -108,11 +118,11 @@ pnpm typecheck
 pnpm build
 DIRECT_URL=postgresql://localhost:5432/easyq_dev pnpm db:migrate   # new migration, on a LOCAL db (shell env beats .env.local)
 pnpm db:deploy    # apply committed migrations (Supabase)
-pnpm db:seed      # seed the demo business (idempotent)
+pnpm db:seed:demo # replace the demo with City Clinic + 2 months of history, demo logins, baseline (~20 s; `db:seed` is the same)
 JOB_TICK_URL=https://<app>/api/v1/internal/jobs/tick pnpm db:jobs:setup   # once per env: Vault secrets for the minute job
 ```
 
-Env: copy `apps/web/.env.example` to `apps/web/.env.local`. `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for sign-in (the API verifies tokens with the same URL). `DATABASE_URL` (Supabase transaction pooler, port 6543, `?pgbouncer=true`) for the app and `DIRECT_URL` (session pooler, port 5432) for migrations and the seed; Prisma reads that file too. Without `DATABASE_URL` the app runs in memory. `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` turn on web push; `JOB_SECRET` guards the minute job. For the Postgres tests set `TEST_DATABASE_URL` to a local database (e.g. `postgresql://localhost:5432/easyq_test`); never Supabase, the tests empty every table. CI runs them on a Postgres 15 service container.
+Env: copy `apps/web/.env.example` to `apps/web/.env.local`. `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for sign-in (the API verifies tokens with the same URL). `DATABASE_URL` (Supabase transaction pooler, port 6543, `?pgbouncer=true`) for the app and `DIRECT_URL` (session pooler, port 5432) for migrations and the seed; Prisma reads that file too. Without `DATABASE_URL` the app runs in memory. `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` turn on web push; `JOB_SECRET` guards the minute job. `DEMO_OWNER_PASSWORD` / `DEMO_STAFF_PASSWORD` turn on "Try the demo" (the seed and the app use them). For the Postgres tests set `TEST_DATABASE_URL` to a local database (e.g. `postgresql://localhost:5432/easyq_test`); never Supabase, the tests empty every table. CI runs them on a Postgres 15 service container.
 
 ## Session workflow
 

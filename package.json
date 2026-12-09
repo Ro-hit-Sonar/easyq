@@ -14,6 +14,7 @@
     "db:migrate": "pnpm --filter @easyq/db db:migrate",
     "db:deploy": "pnpm --filter @easyq/db db:deploy",
     "db:seed": "pnpm --filter @easyq/db db:seed",
+    "db:seed:demo": "pnpm --filter @easyq/db db:seed:demo",
     "db:generate": "pnpm --filter @easyq/db db:generate",
     "db:jobs:setup": "pnpm --filter @easyq/db db:jobs:setup"
   },

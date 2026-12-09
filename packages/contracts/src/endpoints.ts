@@ -26,6 +26,8 @@ export const endpoints = {
   contact: endpoint({ method: "POST", path: "/v1/public/contact", access: "public", body: C.ContactBody, response: Ok }),
   sendFeedback: endpoint({ method: "POST", path: "/v1/public/tickets/:token/feedback", access: "public", params: C.TokenParams, body: C.FeedbackBody, response: Ok }),
 
+  demoSession: endpoint({ method: "POST", path: "/v1/public/demo/session", access: "public", body: A.DemoSessionBody, response: A.DemoSessionResponse }),
+
   getInvite: endpoint({ method: "GET", path: "/v1/public/invites/:token", access: "public", params: A.InviteParams, response: A.InvitePreviewResponse }),
 
   // Account · any signed-in user

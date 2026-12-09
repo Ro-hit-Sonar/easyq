@@ -12,6 +12,7 @@ import { InfoBanner } from "@/components/ui/queue-progress";
 import { EasyQLogo } from "@/components/easyq-logo";
 import { useAuth } from "@/components/auth/auth-provider";
 import { GoogleButton, nextFromUrl } from "@/components/auth/google-button";
+import { DemoLogins } from "@/components/auth/demo";
 import { api, errorMessage } from "@/lib/api-client";
 import { homeFor, safeNext } from "@/lib/auth-routing";
 import { supabase } from "@/lib/supabase";
@@ -24,13 +25,15 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // A demo login sends the visitor to its own landing page; don't race it.
+  const [demoStarting, setDemoStarting] = useState(false);
   const router = useRouter();
   const { status, me, enabled } = useAuth();
 
   // Already signed in (e.g. after a refresh): go straight on.
   useEffect(() => {
-    if (status === "signed_in" && me) router.replace(safeNext(nextFromUrl()) ?? homeFor(me));
-  }, [status, me, router]);
+    if (status === "signed_in" && me && !demoStarting) router.replace(safeNext(nextFromUrl()) ?? homeFor(me));
+  }, [status, me, router, demoStarting]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,6 +178,8 @@ export default function LoginPage() {
                 Sign-in needs the Supabase settings (NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY).
               </InfoBanner>
             )}
+
+            {enabled && <DemoLogins onStart={() => setDemoStarting(true)} />}
 
             <p className="mt-6 text-center text-body text-slate">
               New to easyQ?{" "}

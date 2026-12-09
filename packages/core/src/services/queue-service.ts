@@ -8,6 +8,7 @@ import { DEFAULT_SERVICE_MINUTES } from "../rules/customer"
 import { averageWaitMinutes } from "../rules/staff"
 import { serviceDay } from "../time"
 import type { ServiceDeps } from "./deps"
+import { assertNotDemo } from "./demo-service"
 import { loadSnapshot } from "./snapshot"
 
 const PREFIXES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")
@@ -86,6 +87,7 @@ export class QueueService {
     assertOwner(actor)
     const queue = await this.queue(id)
     assertSameBusiness(actor, queue.businessId)
+    await assertNotDemo(this.deps, queue.businessId, "Deleting a service")
     await this.deps.repos.tickets.deleteByQueue(id)
     await this.deps.repos.queues.delete(id)
     this.deps.logger.info("queue.deleted", { queueId: id })

@@ -13,11 +13,13 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "tsx seed/run.ts",
+    "db:seed": "tsx seed/demo-run.ts",
     "db:studio": "prisma studio",
-    "db:jobs:setup": "tsx scripts/setup-jobs.ts"
+    "db:jobs:setup": "tsx scripts/setup-jobs.ts",
+    "db:seed:demo": "tsx seed/demo-run.ts"
   },
   "dependencies": {
+    "@easyq/auth": "workspace:*",
     "@easyq/contracts": "workspace:*",
     "@easyq/core": "workspace:*",
     "@prisma/adapter-pg": "7.10.1",

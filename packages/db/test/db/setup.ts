@@ -10,7 +10,7 @@ export const testDb = createPrismaClient(process.env.TEST_DATABASE_URL!)
 export async function emptyTables() {
   await testDb.$executeRawUnsafe(
     `TRUNCATE businesses, settings, queues, counters, counter_queues, staff, tickets, queue_day_counters,
-       ticket_events, feedback, contacts, push_subscriptions, daily_stats RESTART IDENTITY CASCADE`,
+       ticket_events, feedback, contacts, push_subscriptions, daily_stats, demo_baselines RESTART IDENTITY CASCADE`,
   )
 }
 

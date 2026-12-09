@@ -110,6 +110,7 @@ export const api = {
     sendFeedback: (token: string, body: Body<typeof E.sendFeedback>) => call(E.sendFeedback, { params: { token }, body }),
     contact: (body: Body<typeof E.contact>) => call(E.contact, { body }),
     getInvite: (token: string) => call(E.getInvite, { params: { token } }),
+    demoSession: (role: "owner" | "staff") => call(E.demoSession, { body: { role } }),
   },
   account: {
     me: () => call(E.me, {}),

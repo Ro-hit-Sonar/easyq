@@ -5,6 +5,7 @@ import { conflict, notFound, validation } from "../errors"
 import { toStaff } from "../mappers"
 import type { StaffRecord } from "../ports"
 import type { ServiceDeps } from "./deps"
+import { assertNotDemo } from "./demo-service"
 
 /** "priya.rao@x.in" → "Priya Rao": a name to show until the person sets their own. */
 export function nameFromEmail(email: string): string {
@@ -32,6 +33,7 @@ export class StaffService {
    */
   async invite(actor: Actor, input: z.output<typeof InviteStaffBody>): Promise<Staff> {
     assertOwner(actor)
+    await assertNotDemo(this.deps, actor.businessId, "Inviting people")
     const email = input.email.trim().toLowerCase()
     if (await this.deps.repos.staff.findByEmail(actor.businessId, email)) throw conflict(`${email} is already on your team`)
     if (input.counterId) await this.assertCounter(actor, input.counterId)
@@ -56,6 +58,7 @@ export class StaffService {
   async update(actor: Actor, id: string, input: z.output<typeof UpdateStaffBody>): Promise<Staff> {
     assertOwner(actor)
     const member = await this.member(actor, id)
+    if (input.role !== undefined || input.name !== undefined) await assertNotDemo(this.deps, actor.businessId, "Changing the demo team")
     if (member.role === "owner" && input.role !== undefined) throw validation("The owner's role can't be changed")
     if (input.counterId) await this.assertCounter(actor, input.counterId)
     const updated = await this.deps.repos.staff.update(id, input)
@@ -66,6 +69,7 @@ export class StaffService {
   async remove(actor: Actor, id: string): Promise<void> {
     assertOwner(actor)
     const member = await this.member(actor, id)
+    await assertNotDemo(this.deps, actor.businessId, "Removing people")
     if (member.role === "owner") throw validation("The owner can't be removed")
     await this.deps.repos.staff.delete(id)
     this.deps.logger.info("staff.removed", { staffId: id })

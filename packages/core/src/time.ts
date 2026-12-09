@@ -1,11 +1,28 @@
+/** Building an Intl formatter is slow; one per time zone is reused (the demo history calls these ~a million times). */
+const dayFormats = new Map<string, Intl.DateTimeFormat>()
+const wallFormats = new Map<string, Intl.DateTimeFormat>()
+function formatter(
+  cache: Map<string, Intl.DateTimeFormat>,
+  timeZone: string,
+  options: () => Intl.DateTimeFormatOptions,
+  locale = "en-CA",
+): Intl.DateTimeFormat {
+  let f = cache.get(timeZone)
+  if (!f) {
+    f = new Intl.DateTimeFormat(locale, options())
+    cache.set(timeZone, f)
+  }
+  return f
+}
+
 /** Calendar day (YYYY-MM-DD) of `date` in an IANA time zone. */
 export function serviceDay(date: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
+  const parts = formatter(dayFormats, timeZone, () => ({
     timeZone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).formatToParts(date)
+  })).formatToParts(date)
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ""
   return `${get("year")}-${get("month")}-${get("day")}`
 }
@@ -24,7 +41,7 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
 /** The local date and time of `date` in an IANA time zone. */
 export function wallTime(date: Date, timeZone: string): WallTime {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = formatter(wallFormats, timeZone, () => ({
     timeZone,
     weekday: "short",
     year: "numeric",
@@ -33,7 +50,7 @@ export function wallTime(date: Date, timeZone: string): WallTime {
     hour: "numeric",
     minute: "numeric",
     hourCycle: "h23",
-  }).formatToParts(date)
+  }), "en-US").formatToParts(date)
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ""
   return {
     year: Number(get("year")),

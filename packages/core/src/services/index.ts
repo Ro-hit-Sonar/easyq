@@ -1,9 +1,10 @@
 import { createConsoleLogger } from "../logger"
-import { type Clock, type IdGenerator, noPush, type PushSender, randomIds, type Repositories, systemClock } from "../ports"
+import { type Clock, type DemoSignIn, type IdGenerator, noPush, type PushSender, type Random, randomIds, type Repositories, systemClock } from "../ports"
 import type { Logger } from "../logger"
 import { AccountService } from "./account-service"
 import { BusinessService } from "./business-service"
 import { ContactService } from "./contact-service"
+import { DemoService } from "./demo-service"
 import { CounterService } from "./counter-service"
 import { DisplayService } from "./display-service"
 import { InsightsService } from "./insights-service"
@@ -29,6 +30,7 @@ export interface Services {
   system: SystemService
   notifications: NotificationService
   jobs: JobService
+  demo: DemoService
 }
 
 export interface CreateServicesOptions {
@@ -37,6 +39,10 @@ export interface CreateServicesOptions {
   logger?: Logger
   /** Web push delivery; defaults to sending nothing. */
   push?: PushSender
+  /** Signs in the shared demo logins ("Try the demo"); without it the demo session endpoint answers 501. */
+  demoSignIn?: DemoSignIn
+  /** Randomness for the demo simulation; seeded in tests and in the history seed. */
+  random?: Random
 }
 
 /**
@@ -56,6 +62,7 @@ export function createServices(repos: Repositories, options: CreateServicesOptio
   const accounts = new AccountService(deps)
   const notifications = new NotificationService(deps, options.push ?? noPush)
   const tickets = new TicketService(deps, notifications)
+  const demo = new DemoService(deps, tickets, options.random ?? Math.random, options.demoSignIn ?? null)
   return {
     accounts,
     queues,
@@ -69,7 +76,8 @@ export function createServices(repos: Repositories, options: CreateServicesOptio
     contact: new ContactService(deps),
     system: new SystemService(deps),
     notifications,
-    jobs: new JobService(deps, tickets, notifications),
+    jobs: new JobService(deps, tickets, notifications, demo),
+    demo,
   }
 }
 
@@ -78,6 +86,7 @@ export {
   BusinessService,
   ContactService,
   CounterService,
+  DemoService,
   DisplayService,
   InsightsService,
   JobService,

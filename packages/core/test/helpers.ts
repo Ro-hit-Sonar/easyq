@@ -52,10 +52,10 @@ export class FakePush implements PushSender {
   }
 }
 
-export async function setup(options: { push?: PushSender } = {}) {
+export async function setup(options: { push?: PushSender; random?: () => number } = {}) {
   const repos = testRepos ? await testRepos() : createInMemoryRepositories()
   const clock = new FakeClock()
-  const services = createServices(repos, { clock, ids: sequentialIds(), logger: silentLogger, push: options.push })
+  const services = createServices(repos, { clock, ids: sequentialIds(), logger: silentLogger, push: options.push, random: options.random })
   for (const id of ["biz-1", "biz-2"]) {
     await repos.businesses.create({
       id,

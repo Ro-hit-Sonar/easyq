@@ -4,6 +4,7 @@ import { type Actor, assertOwner, assertSameBusiness } from "../actor"
 import { conflict, notFound, validation } from "../errors"
 import { toCounter } from "../mappers"
 import type { ServiceDeps } from "./deps"
+import { assertNotDemo } from "./demo-service"
 
 export class CounterService {
   constructor(private readonly deps: ServiceDeps) {}
@@ -38,6 +39,7 @@ export class CounterService {
     const counter = await this.deps.repos.counters.findById(id)
     if (!counter) throw notFound("Counter")
     assertSameBusiness(actor, counter.businessId)
+    await assertNotDemo(this.deps, counter.businessId, "Deleting a counter")
     for (const member of await this.deps.repos.staff.listByBusiness(counter.businessId)) {
       if (member.counterId === id) await this.deps.repos.staff.update(member.id, { counterId: null })
     }

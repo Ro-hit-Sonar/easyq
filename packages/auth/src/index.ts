@@ -51,3 +51,5 @@ export function bearerToken(header: string | null | undefined): string | null {
   const match = header?.match(/^Bearer\s+(.+)$/i)
   return match?.[1]?.trim() || null
 }
+
+export { createDemoSignIn, DEMO_LOGIN_EMAILS, ensurePasswordUser, signInWithPassword, type PasswordAccount, type SupabaseAuthOptions } from "./password"

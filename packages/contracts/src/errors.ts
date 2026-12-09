@@ -10,6 +10,7 @@ export const ErrorCode = z.enum([
   "QUEUE_CLOSED",
   "QUEUE_FULL",
   "RATE_LIMITED",
+  "DEMO_LOCKED",
   "NOT_IMPLEMENTED",
   "INTERNAL",
 ])
@@ -34,6 +35,8 @@ export const errorStatus: Record<ErrorCode, number> = {
   QUEUE_CLOSED: 409,
   QUEUE_FULL: 409,
   RATE_LIMITED: 429,
+  /** The shared demo refuses destructive or outward actions; everything else resets nightly. */
+  DEMO_LOCKED: 403,
   NOT_IMPLEMENTED: 501,
   INTERNAL: 500,
 }

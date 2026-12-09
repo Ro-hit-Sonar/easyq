@@ -71,9 +71,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => data.subscription.unsubscribe()
   }, [client, refreshMe])
 
+  // The demo logins are shared by every visitor: signing out ends only this browser's session.
   const signOut = useCallback(async () => {
-    await client?.auth.signOut()
-  }, [client])
+    await client?.auth.signOut({ scope: me?.membership?.isDemo ? "local" : "global" })
+  }, [client, me])
 
   const value = useMemo(
     () => ({ status, session, me, refreshMe, signOut, enabled: client !== null }),
