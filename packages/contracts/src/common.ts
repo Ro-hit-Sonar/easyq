@@ -208,5 +208,7 @@ export const Staff = z.object({
   counterId: Id.nullable(),
   status: z.enum(["invited", "active"]),
   lastActiveAt: IsoDateTime.nullable(),
+  /** `/invite/<token>` while the invite is open; the owner copies it and sends it to the person. */
+  invitePath: z.string().nullable(),
 })
 export type Staff = z.infer<typeof Staff>

@@ -27,8 +27,8 @@ export class StaffService {
   }
 
   /**
-   * Adds someone to the team as "invited". Session 6 sends the sign-in email;
-   * until then the invite is only recorded.
+   * Adds someone to the team as "invited" with a secret invite link (`invitePath`).
+   * The owner sends the link; the person signs in through it and joins (AccountService.acceptInvite).
    */
   async invite(actor: Actor, input: z.output<typeof InviteStaffBody>): Promise<Staff> {
     assertOwner(actor)
@@ -38,11 +38,13 @@ export class StaffService {
     const record: StaffRecord = {
       id: this.deps.ids.id(),
       businessId: actor.businessId,
+      userId: null,
       name: input.name.trim() || nameFromEmail(email),
       email,
       role: input.role,
       counterId: input.counterId ?? null,
       status: "invited",
+      inviteToken: this.deps.ids.token(),
       invitedAt: this.deps.clock.now(),
       lastActiveAt: null,
     }

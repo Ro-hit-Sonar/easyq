@@ -9,10 +9,14 @@ const ServerEnv = z.object({
    * refused at request time in production (see services.ts) but allowed during `next build`.
    */
   DATABASE_URL: z.string().url().optional(),
+  /** Supabase project URL; access tokens are verified against its published keys. */
+  SUPABASE_URL: z.string().url().optional(),
 })
 
 export const serverEnv = ServerEnv.parse({
   NODE_ENV: process.env.NODE_ENV,
   LOG_LEVEL: process.env.LOG_LEVEL || undefined,
   DATABASE_URL: process.env.DATABASE_URL || undefined,
+  // The browser needs the same URL, so one variable serves both.
+  SUPABASE_URL: process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || undefined,
 })

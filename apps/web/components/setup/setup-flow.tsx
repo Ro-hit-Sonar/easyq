@@ -6,9 +6,13 @@ import { useRouter } from "next/navigation"
 import { type BusinessKind, OnboardingBody, type OnboardingResponse, type Settings } from "@easyq/contracts"
 import { ArrowRight, Check, Copy, Download, Info, Loader2, Plus, X } from "lucide-react"
 import type { z } from "zod"
+import { useAuth } from "@/components/auth/auth-provider"
+import { GoogleButton } from "@/components/auth/google-button"
 import { EasyQMark } from "@/components/easyq-logo"
 import { useOrigin, useQr } from "@/hooks/use-qr"
 import { api, errorMessage } from "@/lib/api-client"
+import { homeFor } from "@/lib/auth-routing"
+import { supabase } from "@/lib/supabase"
 import { posterFileName, renderPoster, saveDataUrl } from "@/lib/poster"
 import { cn } from "@/lib/utils"
 
@@ -63,15 +67,29 @@ const toBody = (d: Draft): z.input<typeof OnboardingBody> => ({
 /** Setup 1 to 5 from the Onboarding frames. Steps 2–4 are sent together when the invites go out. */
 export function SetupFlow() {
   const router = useRouter()
-  const [step, setStep] = useState(1)
+  const { status, me, refreshMe } = useAuth()
+  const [step, setStep] = useState(0)
+  const [account, setAccount] = useState<Account>({ name: "", email: "", password: "" })
   const [draft, setDraft] = useState<Draft>(START)
   const [isDemo, setIsDemo] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<z.output<typeof OnboardingResponse> | null>(null)
+  const isOwner = me?.membership?.role === "owner"
+  // Arriving from an invite link: after creating the account, go back to accept it.
+  const inviteToken = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("invite")
 
-  // Start from what the business already has (name, type, address).
+  // Step 1 is the account: signed-in people skip it. Staff and managers can't run setup.
   useEffect(() => {
+    if (status !== "signed_in" || !me) return
+    if (inviteToken && !me.membership) return router.replace(`/invite/${inviteToken}`)
+    if (me.membership && me.membership.role !== "owner") return router.replace(homeFor(me))
+    setStep((s) => (s === 0 ? 1 : s))
+  }, [status, me, inviteToken, router])
+
+  // An owner re-running setup starts from what the business already has (name, type, address).
+  useEffect(() => {
+    if (!isOwner) return
     Promise.all([api.business.get(), api.counters.list()])
       .then(([{ business }, { counters }]) => {
         setIsDemo(business.isDemo)
@@ -85,7 +103,7 @@ export function SetupFlow() {
         }))
       })
       .catch(() => undefined)
-  }, [])
+  }, [isOwner])
 
   /** Checks the current step with the shared schema before moving on. */
   const check = (): string | null => {
@@ -96,8 +114,33 @@ export function SetupFlow() {
     return issue ? issue.message : null
   }
 
+  /** Step 1: create the Supabase account. With email confirmation off this signs them straight in. */
+  const createAccount = async () => {
+    const client = supabase()
+    if (!client) return setError("Sign-up isn't set up on this site yet.")
+    if (!account.name.trim()) return setError("Add your full name")
+    if (!/^\S+@\S+\.\S+$/.test(account.email.trim())) return setError("Check the email address")
+    if (account.password.length < 8) return setError("Use at least 8 characters for the password")
+    setSending(true)
+    const { data, error: signUpError } = await client.auth.signUp({
+      email: account.email.trim(),
+      password: account.password,
+      options: { data: { full_name: account.name.trim() } },
+    })
+    setSending(false)
+    if (signUpError) {
+      return setError(
+        /registered|exists/i.test(signUpError.message) ? "There's already an account with this email. Log in instead." : signUpError.message,
+      )
+    }
+    if (!data.session) return setError("Check your inbox to confirm your email, then log in to continue setup.")
+    if (inviteToken) return router.replace(`/invite/${inviteToken}`)
+    setStep(1)
+  }
+
   const next = async () => {
     setError(null)
+    if (step === 0) return createAccount()
     if (step === 4) return router.push("/dashboard")
     const problem = check()
     if (problem) return setError(problem)
@@ -105,6 +148,7 @@ export function SetupFlow() {
     setSending(true)
     try {
       setResult(await api.business.onboarding(toBody(draft)))
+      await refreshMe()
       setStep(4)
     } catch (e) {
       setError(errorMessage(e))
@@ -161,6 +205,7 @@ export function SetupFlow() {
         </div>
 
         <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col justify-center gap-[22px]">
+          {step === 0 && (status === "loading" ? <Loader2 className="h-5 w-5 animate-spin text-slate" aria-label="Loading" /> : <AccountStep account={account} setAccount={setAccount} next={inviteToken ? `/invite/${inviteToken}` : "/setup"} onError={setError} />)}
           {step === 1 && <BusinessStep draft={draft} setDraft={setDraft} isDemo={isDemo} />}
           {step === 2 && <ServicesStep draft={draft} setDraft={setDraft} />}
           {step === 3 && <InviteStep draft={draft} setDraft={setDraft} />}
@@ -198,6 +243,7 @@ export function SetupFlow() {
 }
 
 type StepProps = { draft: Draft; setDraft: (update: (d: Draft) => Draft) => void }
+type Account = { name: string; email: string; password: string }
 
 const inputClass = "h-[52px] w-full rounded-field bg-[#F4F4F4] px-4 text-base outline-none focus:bg-white focus:ring-2 focus:ring-indigo"
 
@@ -216,6 +262,43 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       {label}
       {children}
     </label>
+  )
+}
+
+function AccountStep({
+  account,
+  setAccount,
+  next,
+  onError,
+}: {
+  account: Account
+  setAccount: (update: (a: Account) => Account) => void
+  next: string
+  onError: (message: string) => void
+}) {
+  return (
+    <>
+      <Heading title="Create your account" sub="Free for your first queue. No card needed." />
+      <GoogleButton next={next} onError={onError} className="h-[52px]" />
+      <div className="flex items-center gap-3 text-[0.875rem] text-slate">
+        <span className="h-px flex-1 bg-mist" /> or with email <span className="h-px flex-1 bg-mist" />
+      </div>
+      <Field label="Full name">
+        <input className={inputClass} value={account.name} autoComplete="name" maxLength={80} placeholder="e.g. Neha Arora" onChange={(e) => setAccount((a) => ({ ...a, name: e.target.value }))} />
+      </Field>
+      <Field label="Work email">
+        <input className={inputClass} type="email" value={account.email} autoComplete="email" placeholder="e.g. neha@cityclinic.in" onChange={(e) => setAccount((a) => ({ ...a, email: e.target.value }))} />
+      </Field>
+      <Field label="Password">
+        <input className={inputClass} type="password" value={account.password} autoComplete="new-password" placeholder="At least 8 characters" onChange={(e) => setAccount((a) => ({ ...a, password: e.target.value }))} />
+      </Field>
+      <p className="text-[0.9375rem] text-slate">
+        Already have an account?{" "}
+        <Link href="/login?next=/setup" className="font-semibold text-ink underline-offset-4 hover:underline">
+          Log in
+        </Link>
+      </p>
+    </>
   )
 }
 
@@ -260,7 +343,7 @@ function BusinessStep({ draft, setDraft, isDemo }: StepProps & { isDemo: boolean
       {isDemo && (
         <p className="flex gap-2.5 rounded-2xl bg-indigo-100 px-4 py-3.5 text-[0.875rem] leading-[1.4] text-[#1E2A8A]">
           <Info className="mt-0.5 h-[18px] w-[18px] shrink-0" />
-          You’re signed in to the demo business, so the services you add join the demo ones. Real accounts arrive with sign-in.
+          You’re signed in to the demo business, so the services you add join the demo ones.
         </p>
       )}
     </>
@@ -400,7 +483,7 @@ function InviteStep({ draft, setDraft }: StepProps) {
     setDraft((d) => ({ ...d, invites: d.invites.map((x, j) => (j === i ? { ...x, ...patch } : x)) }))
   return (
     <>
-      <Heading title="Invite your team" sub="They’ll appear on your Staff page; the sign-in email goes out once accounts arrive." />
+      <Heading title="Invite your team" sub="Each person gets an invite link to copy from your Staff page and send them." />
       <div className="flex flex-col gap-2">
         {draft.invites.map((inv, i) => (
           <div key={i} className="flex gap-2">

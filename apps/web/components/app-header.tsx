@@ -3,19 +3,12 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 
+import { AccountMenu, initials } from "@/components/auth/account-menu";
+import { useAuth } from "@/components/auth/auth-provider";
 import { EasyQLogo } from "@/components/easyq-logo";
 import { Button } from "@/components/ui/button";
-import { useLive } from "@/hooks/use-live";
-import { api } from "@/lib/api-client";
+import { rolesFor } from "@/lib/auth-routing";
 import { cn } from "@/lib/utils";
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w.charAt(0).toUpperCase())
-    .join("") || "Q";
 
 const TABS = [
   { label: "Overview", href: "/dashboard/overview" },
@@ -31,17 +24,17 @@ const TABS = [
  */
 export function AppHeader({
   active = "Queues",
-  userInitials = "NA",
   action,
 }: {
   active?: string;
-  userInitials?: string;
   action?: React.ReactNode;
 }) {
-  // The business name for the org pill; refreshed rarely, it only changes in Settings.
-  const { data } = useLive(() => api.business.get(), 60_000);
-  const orgName = data?.business.name ?? "Your business";
+  const { me } = useAuth();
+  const orgName = me?.membership?.businessName ?? "Your business";
   const orgInitials = initials(orgName);
+  const role = me?.membership?.role;
+  // Only the tabs this person's role can open (the API enforces the same rules).
+  const tabs = TABS.filter((tab) => role && rolesFor(tab.href).includes(role));
   return (
     <header className="sticky top-0 z-40 bg-surface/90 backdrop-blur-md">
       <div className="mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6 md:flex-nowrap md:py-0">
@@ -61,7 +54,7 @@ export function AppHeader({
         </button>
 
         <nav aria-label="Admin" className="order-last mx-auto flex w-full items-center gap-1 overflow-x-auto rounded-full bg-white p-1 shadow-sm md:order-none md:w-auto">
-          {TABS.map((tab) => (
+          {tabs.map((tab) => (
             <Link
               key={tab.label}
               href={tab.href}
@@ -84,9 +77,7 @@ export function AppHeader({
               <Link href="/counter">Open counter</Link>
             </Button>
           )}
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo text-[0.6875rem] font-semibold text-white">
-            {userInitials}
-          </span>
+          <AccountMenu />
         </div>
       </div>
     </header>

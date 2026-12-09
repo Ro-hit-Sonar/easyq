@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Urbanist } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "@/components/ui/toaster";
+import { AuthProvider } from "@/components/auth/auth-provider";
 import "./globals.css";
 
 const urbanist = Urbanist({
@@ -25,7 +26,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={urbanist.variable}>
       <body className="font-sans">
-        {children}
+        <AuthProvider>{children}</AuthProvider>
         <Toaster />
         <Analytics />
       </body>

@@ -2,7 +2,7 @@
 
 import type React from "react";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { InfoBanner } from "@/components/ui/queue-progress";
 import { EasyQLogo } from "@/components/easyq-logo";
-import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/components/auth/auth-provider";
+import { GoogleButton, nextFromUrl } from "@/components/auth/google-button";
+import { api, errorMessage } from "@/lib/api-client";
+import { homeFor, safeNext } from "@/lib/auth-routing";
+import { supabase } from "@/lib/supabase";
 import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 
 export default function LoginPage() {
@@ -18,32 +22,51 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const router = useRouter();
-  const { toast } = useToast();
+  const { status, me, enabled } = useAuth();
+
+  // Already signed in (e.g. after a refresh): go straight on.
+  useEffect(() => {
+    if (status === "signed_in" && me) router.replace(safeNext(nextFromUrl()) ?? homeFor(me));
+  }, [status, me, router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
+    setNotice(null);
+    const client = supabase();
+    if (!client) return setError("Sign-in isn't set up on this site yet.");
     setIsLoading(true);
-
-    // Simulate loading delay
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    // Hardcoded credentials check
-    if (email === "owner@queue.com" && password === "admin123") {
-      toast({
-        title: "Login successful",
-        description: "Welcome back to easyQ!",
-      });
-      router.push("/dashboard");
-    } else {
-      toast({
-        title: "Invalid credentials",
-        description: "Please check your email and password.",
-        variant: "destructive",
-      });
+    const { error: signInError } = await client.auth.signInWithPassword({ email: email.trim(), password });
+    if (signInError) {
+      setIsLoading(false);
+      return setError(
+        signInError.message === "Invalid login credentials"
+          ? "That email and password don't match. Check them and try again."
+          : signInError.message,
+      );
     }
+    try {
+      router.replace(safeNext(nextFromUrl()) ?? homeFor(await api.account.me()));
+    } catch (e) {
+      setError(errorMessage(e));
+      setIsLoading(false);
+    }
+  };
 
-    setIsLoading(false);
+  const forgotPassword = async () => {
+    setError(null);
+    setNotice(null);
+    const client = supabase();
+    if (!client) return setError("Sign-in isn't set up on this site yet.");
+    if (!email.trim()) return setError("Enter your email above first, then tap Forgot password.");
+    const { error: resetError } = await client.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    if (resetError) return setError(resetError.message);
+    setNotice(`If ${email.trim()} has an account, a link to set a new password is on its way.`);
   };
 
   return (
@@ -65,10 +88,15 @@ export default function LoginPage() {
           <div className="mx-auto w-full max-w-sm py-12">
             <h1 className="text-h2">Welcome back</h1>
             <p className="mt-2 text-body text-slate">
-              Sign in to run your queues.
+              Log in to run your queue.
             </p>
 
-            <form onSubmit={handleLogin} className="mt-8 space-y-5">
+            <GoogleButton next={safeNext(nextFromUrl())} onError={setError} className="mt-8" />
+            <div className="my-6 flex items-center gap-3 text-caption text-slate">
+              <span className="h-px flex-1 bg-mist" /> or <span className="h-px flex-1 bg-mist" />
+            </div>
+
+            <form onSubmit={handleLogin} className="space-y-5">
               <div>
                 <Label htmlFor="email" className="text-label">
                   Email
@@ -76,7 +104,8 @@ export default function LoginPage() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder="owner@queue.com"
+                  placeholder="neha@cityclinic.in"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -85,14 +114,24 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <Label htmlFor="password" className="text-label">
-                  Password
-                </Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password" className="text-label">
+                    Password
+                  </Label>
+                  <button
+                    type="button"
+                    onClick={() => void forgotPassword()}
+                    className="text-caption font-semibold text-indigo hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
                 <div className="relative mt-2">
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
                     placeholder="Enter your password"
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -125,14 +164,28 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            <InfoBanner className="mt-6">
-              Demo sign-in: <strong>owner@queue.com</strong> / {" "}
-              <strong>admin123</strong>. This is a front-end demo, not real
-              authentication.
-            </InfoBanner>
+            {error && (
+              <p role="alert" className="mt-5 rounded-field bg-error px-4 py-3 text-label font-normal text-[#8A2418]">
+                {error}
+              </p>
+            )}
+            {notice && <InfoBanner className="mt-5">{notice}</InfoBanner>}
+            {!enabled && (
+              <InfoBanner className="mt-5">
+                Sign-in needs the Supabase settings (NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY).
+              </InfoBanner>
+            )}
+
+            <p className="mt-6 text-center text-body text-slate">
+              New to easyQ?{" "}
+              <Link href="/setup" className="font-semibold text-ink underline-offset-4 hover:underline">
+                Create an account
+              </Link>
+            </p>
           </div>
 
           <p className="text-caption text-slate">
+            Counter staff: use the invite link your manager sent you.
             Just here to join a line? Scan the QR code at the counter instead.
           </p>
         </div>

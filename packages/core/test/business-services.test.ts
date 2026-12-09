@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Actor } from "../src/actor"
-import { otherOwner, owner, setup, staff } from "./helpers"
+import { otherOwner, owner, setup, staff, addMember, identityOf } from "./helpers"
 
 const manager: Actor = { userId: "u-manager", businessId: "biz-1", role: "manager" }
 
@@ -85,8 +85,9 @@ describe("CounterService create and remove", () => {
 
 describe("OnboardingService", () => {
   it("sets up the business, services, counters and invites in one go", async () => {
-    const { services } = await setup()
-    const res = await services.onboarding.run(owner, {
+    const { services, repos } = await setup()
+    await addMember(repos, owner)
+    const res = await services.onboarding.run(identityOf(owner), {
       businessName: "City Clinic",
       kind: "clinic",
       address: "12 MG Road, Pune",
@@ -119,9 +120,11 @@ describe("OnboardingService", () => {
   })
 
   it("rejects a counter pointing at a missing service, and non-owners", async () => {
-    const { services } = await setup()
+    const { services, repos } = await setup()
+    await addMember(repos, owner)
+    await addMember(repos, staff)
     const body = { businessName: "X", kind: "other" as const, address: "", openingHours: [], queues: [{ name: "A", serviceMinutes: 5 }], invites: [] }
-    await expect(services.onboarding.run(owner, { ...body, counters: [{ name: "C", queues: [3] }] })).rejects.toMatchObject({ code: "VALIDATION" })
-    await expect(services.onboarding.run(staff, { ...body, counters: [] })).rejects.toMatchObject({ code: "FORBIDDEN" })
+    await expect(services.onboarding.run(identityOf(owner), { ...body, counters: [{ name: "C", queues: [3] }] })).rejects.toMatchObject({ code: "VALIDATION" })
+    await expect(services.onboarding.run(identityOf(staff), { ...body, counters: [] })).rejects.toMatchObject({ code: "FORBIDDEN" })
   })
 })

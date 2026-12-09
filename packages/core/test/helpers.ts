@@ -2,7 +2,7 @@ import { DEFAULT_SETTINGS } from "../src/defaults"
 import { createInMemoryRepositories } from "../src/memory/repositories"
 import { silentLogger } from "../src/logger"
 import type { Actor } from "../src/actor"
-import type { Clock, IdGenerator, Repositories } from "../src/ports"
+import type { Clock, Identity, IdGenerator, Repositories } from "../src/ports"
 import { createServices } from "../src/services"
 
 export class FakeClock implements Clock {
@@ -56,4 +56,24 @@ export async function setup() {
     })
   }
   return { repos, clock, services }
+}
+
+/** The signed-in person behind an actor (same user id). */
+export const identityOf = (actor: Actor, name = ""): Identity => ({ userId: actor.userId, email: `${actor.userId}@example.in`, name })
+
+/** Gives an actor a staff row, so AccountService.resolve finds them. */
+export async function addMember(repos: Repositories, actor: Actor, now = new Date("2026-12-08T04:30:00.000Z")) {
+  return repos.staff.create({
+    id: `staff-${actor.userId}`,
+    businessId: actor.businessId,
+    userId: actor.userId,
+    name: actor.userId,
+    email: `${actor.userId}@example.in`,
+    role: actor.role,
+    counterId: null,
+    status: "active",
+    inviteToken: null,
+    invitedAt: now,
+    lastActiveAt: null,
+  })
 }

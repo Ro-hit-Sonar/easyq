@@ -222,6 +222,16 @@ export class InMemoryStaffRepository implements StaffRepository {
     return row ? clone(row) : null
   }
 
+  async findByUserId(userId: string) {
+    const row = [...this.rows.values()].find((s) => s.userId === userId)
+    return row ? clone(row) : null
+  }
+
+  async findByInviteToken(token: string) {
+    const row = [...this.rows.values()].find((s) => s.inviteToken === token)
+    return row ? clone(row) : null
+  }
+
   async create(record: StaffRecord) {
     this.rows.set(record.id, clone(record))
     return clone(record)

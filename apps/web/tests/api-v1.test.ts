@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
+import { freshApp, req } from "./auth"
 import * as health from "@/app/api/v1/health/route"
 import * as queues from "@/app/api/v1/queues/route"
 import * as queueById from "@/app/api/v1/queues/[id]/route"
@@ -29,14 +30,9 @@ import * as overview from "@/app/api/v1/analytics/overview/route"
 import * as display from "@/app/api/v1/display/[businessId]/route"
 import * as contact from "@/app/api/v1/public/contact/route"
 
-const req = (method: string, path: string, body?: unknown) =>
-  new Request(`http://localhost/api${path}`, {
-    method,
-    body: body === undefined ? undefined : JSON.stringify(body),
-    headers: { "x-forwarded-for": `test-${Math.random()}` },
-  })
-
 describe("/api/v1 handlers", () => {
+  beforeAll(freshApp)
+
   it("health", async () => {
     const res = await health.GET(req("GET", "/v1/health"))
     expect(res.status).toBe(200)
@@ -75,7 +71,9 @@ describe("/api/v1 handlers", () => {
     expect(bad.status).toBe(400)
     expect((await bad.json()).error.code).toBe("VALIDATION")
 
-    const notJson = await queues.POST(new Request("http://localhost/api/v1/queues", { method: "POST", body: "{" }))
+    const notJson = await queues.POST(
+      new Request("http://localhost/api/v1/queues", { method: "POST", body: "{", headers: { authorization: "Bearer token-demoOwner" } }),
+    )
     expect(notJson.status).toBe(400)
 
     const missing = await ticket.GET(req("GET", "/v1/public/tickets/nope"))

@@ -110,11 +110,15 @@ model CounterQueue {
 model Staff {
   id           String    @id
   businessId   String    @map("business_id")
+  /// Supabase auth user id once the person has joined. One business per account.
+  userId       String?   @unique @map("user_id")
   name         String
   email        String
   role         String
   counterId    String?   @map("counter_id")
   status       String
+  /// Secret in the invite link while the invite is open.
+  inviteToken  String?   @unique @map("invite_token")
   invitedAt    DateTime  @map("invited_at") @db.Timestamptz(3)
   lastActiveAt DateTime? @map("last_active_at") @db.Timestamptz(3)
 
