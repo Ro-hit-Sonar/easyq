@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Recruiter mode entry in hero</title>
+<link rel="stylesheet" href="./vendor/google-fonts/fonts.css">
+<script src="./vendor/open-from-disk.js" data-key="b76c32ff-29e4-41d4-bd84-4442a714e0aa" data-page="RecruiterHero.dc.html" onerror="if(location.protocol==='file:')document.addEventListener('DOMContentLoaded',function(){document.body.textContent='This page needs the files beside it. Extract the whole .zip file first, then open the page from the extracted folder.'})"></script>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F2F2F2}
+a{color:#0B0D12}a:hover{color:#3D4BC4}
+.rq-paper{-webkit-mask:radial-gradient(circle 5px at 7px 100%,transparent 96%,#000 100%) 0 0/14px 100% repeat-x;mask:radial-gradient(circle 5px at 7px 100%,transparent 96%,#000 100%) 0 0/14px 100% repeat-x}
+.pa{animation:rq-print-a 1.5s cubic-bezier(.3,.7,.2,1) .9s both}
+.pb{animation:rq-print-b 1.2s cubic-bezier(.3,.7,.2,1) .2s both}
+@keyframes rq-print-a{0%{transform:translateY(-102%)}45%{transform:translateY(-48%)}55%{transform:translateY(-52%)}100%{transform:translateY(0)}}
+@keyframes rq-print-b{0%{transform:translateY(-102%)}45%{transform:translateY(-48%)}55%{transform:translateY(-52%)}100%{transform:translateY(0)}}
+.rq-hover{transform-origin:50% 0;transition:transform .35s cubic-bezier(.3,.7,.2,1)}
+.rq:hover .rq-hover{transform:translateY(16px) rotate(-2.5deg)}
+.rq-sway{transform-origin:50% 0;animation:rq-sway 5s ease-in-out 2.6s infinite}
+@keyframes rq-sway{0%,100%{transform:rotate(0)}30%{transform:rotate(1.2deg)}70%{transform:rotate(-1.2deg)}}
+.rq-cta{transition:background .2s,color .2s}
+.rq:hover .rq-cta,.rq-cta:focus-visible{background:#CDF83C !important;color:#0B0D12 !important}
+.rq-cta:focus-visible,.rq-x:focus-visible,.rq-tab:focus-visible,.rq-mob:focus-visible{outline:3px solid #3D4BC4;outline-offset:3px}
+.rq-gone{animation:rq-fly .9s cubic-bezier(.5,0,.75,0) forwards}
+@keyframes rq-fly{0%{transform:translateY(16px) rotate(-2.5deg);opacity:1}100%{transform:translate(-260px,140px) rotate(-22deg);opacity:0}}
+.rq-blink{animation:rq-blink 1.6s steps(2,start) infinite}
+@keyframes rq-blink{to{visibility:hidden}}
+.rq-spin{animation:rq-spin .9s linear infinite}
+@keyframes rq-spin{to{transform:rotate(360deg)}}
+.rq-tabin{animation:rq-tabin .5s cubic-bezier(.3,.7,.2,1) both}
+@keyframes rq-tabin{from{transform:translateX(100%)}to{transform:translateX(0)}}
+.rj-recede{transform-origin:calc(100% - 118px) 299px;animation:rj-recede 1.4s cubic-bezier(.6,0,.2,1) both}
+@keyframes rj-recede{from{transform:scale(1);filter:none}to{transform:scale(.93);filter:blur(8px) brightness(.55)}}
+.rj-clip{clip-path:circle(3200px at calc(100% - 118px) 299px);animation:rj-clip 1.5s cubic-bezier(.7,0,.2,1) .25s both}
+@keyframes rj-clip{from{clip-path:circle(0px at calc(100% - 118px) 299px)}to{clip-path:circle(3200px at calc(100% - 118px) 299px)}}
+.rj-ring{opacity:0;animation:rj-ring 1.5s cubic-bezier(.7,0,.2,1) .25s both}
+@keyframes rj-ring{0%{transform:scale(0);opacity:1}70%{opacity:1}100%{transform:scale(32);opacity:0}}
+.rj-in{animation:rj-in .45s ease-out both}
+@keyframes rj-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.rj-stretch{transform:scaleX(70);opacity:.18;animation:rj-stretch 1s cubic-bezier(.7,0,.2,1) 2.45s both}
+@keyframes rj-stretch{from{transform:scaleX(1);opacity:1}to{transform:scaleX(70);opacity:.18}}
+.rj-v{background:repeating-linear-gradient(180deg,rgba(143,152,227,.42) 0 6px,transparent 6px 12px);background-size:1px 12px;animation:rj-fade 1s ease 2.6s both,rj-march .9s linear infinite}
+@keyframes rj-fade{from{opacity:0}to{opacity:1}}
+@keyframes rj-march{from{background-position:0 0}to{background-position:0 12px}}
+.rj-up{animation:rj-up .6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rj-up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+.rj-out{animation:rj-out .8s cubic-bezier(.4,0,.2,1) 4.3s forwards}
+@keyframes rj-out{to{opacity:0;transform:scale(1.04);filter:blur(6px)}}
+.rj-pagein{animation:rj-fade .9s ease both}
+.rj-skip:hover{background:rgba(255,255,255,.18) !important}
+.rj-skip:focus-visible{outline:3px solid #CDF83C;outline-offset:3px}
+.rq-mob{display:none !important}
+@media (max-width:820px){.rq{display:none !important}.rq-tab{display:none !important}.rq-mob{display:flex !important}}
+@media (max-width:430px){.rq-mob{top:164px !important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important}}
+</style>
+</helmet>
+<div style="position: relative; overflow: hidden; background: {{ rootBg }}; font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12">
+  <div class="{{ worldCls }}">
+  <dc-import name="Main" hero-min-height="min(100vh, 900px)" hint-size="100%,832px"></dc-import>
+
+  <sc-if value="{{ showMachine }}" hint-placeholder-val="{{ true }}">
+    <div class="rq" style="position: absolute; top: 236px; right: 0; width: 236px; height: 460px">
+      <div style="position: absolute; top: 108px; right: 26px; width: 184px; height: 350px; overflow: hidden; z-index: 1">
+        <div class="{{ printCls }}">
+          <div class="rq-hover {{ goneCls }}">
+            <div class="rq-sway">
+              <div class="rq-paper" style="background: #FFFFFF; padding: 22px 16px 24px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 24px rgba(11, 13, 18, 0.18)">
+                <div style="display: flex; align-items: center; justify-content: space-between">
+                  <span style="font-size: 13px; font-weight: 600">Recruiter mode</span>
+                  <span style="padding: 3px 9px; border-radius: 999px; background: #CDF83C; font-size: 12px; font-weight: 600">Priority</span>
+                </div>
+                <div aria-hidden="true" style="border-top: 1.5px dashed #C9CCD3"></div>
+                <span style="font-size: 60px; line-height: 0.9; font-weight: 700; letter-spacing: -0.045em">R-01</span>
+                <span style="font-size: 17px; line-height: 1.2; font-weight: 600">Here from my resume?</span>
+                <span style="font-size: 14px; line-height: 1.35; color: #4A4F5A">Skip the line and see how easyQ is built.</span>
+                <span style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 10px; background: #F2F2F2; font-size: 13px">
+                  <span style="color: #4A4F5A">Your wait</span>
+                  <span style="display: flex; align-items: center; gap: 6px; font-weight: 700"><span style="width: 7px; height: 7px; border-radius: 999px; background: #3B8F2A"></span>0 min</span>
+                </span>
+                <button type="button" class="rq-cta" onClick="{{ tear }}" style="display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 8px 0 16px; border: 0; border-radius: 999px; background: #0B0D12; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">
+                  Take the fast lane
+                  <span style="width: 32px; height: 32px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B0D12" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <sc-if value="{{ torn }}" hint-placeholder-val="{{ false }}">
+          <div class="rq-paper" aria-hidden="true" style="position: absolute; top: 0; left: 0; width: 184px; height: 22px; background: #FFFFFF"></div>
+        </sc-if>
+      </div>
+
+      <div style="position: absolute; top: 0; right: 0; width: 236px; height: 126px; box-sizing: border-box; padding: 18px 18px 0 18px; border-radius: 30px 0 0 30px; background: #0B0D12; box-shadow: 0 22px 44px rgba(11, 13, 18, 0.35); display: flex; gap: 14px; z-index: 2">
+        <span style="width: 86px; height: 58px; flex-shrink: 0; border-radius: 14px; background: #05070A; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8); display: flex; align-items: center; justify-content: center; font-size: 27px; font-weight: 700; letter-spacing: -0.02em; color: #CDF83C; text-shadow: 0 0 12px rgba(205, 248, 60, 0.55)">R-01</span>
+        <span style="display: flex; flex-direction: column; gap: 3px; padding-top: 4px">
+          <span style="font-size: 15px; font-weight: 600; color: #FFFFFF">Recruiter mode</span>
+          <span style="font-size: 12px; color: #A3A8B3">Priority lane</span>
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #CDF83C"><span class="rq-blink" style="width: 7px; height: 7px; border-radius: 999px; background: #CDF83C"></span>Open now</span>
+        </span>
+        <span aria-hidden="true" style="position: absolute; left: 18px; right: 18px; bottom: 14px; height: 8px; border-radius: 4px; background: #000000; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.9); border-bottom: 1px solid #343944"></span>
+      </div>
+
+      <button type="button" class="rq-x" aria-label="Hide recruiter mode ticket" onClick="{{ dismiss }}" style="position: absolute; top: -18px; left: -18px; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 3">
+        <span style="width: 28px; height: 28px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 4px 10px rgba(11, 13, 18, 0.25); display: flex; align-items: center; justify-content: center">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0B0D12" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+        </span>
+      </button>
+    </div>
+  </sc-if>
+
+  </div>
+
+  <sc-if value="{{ journey }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 10; overflow: hidden">
+      <div class="rj-clip" style="position: absolute; inset: 0; background-color: #0B0D12; background-image: radial-gradient(rgba(143, 152, 227, 0.2) 1px, transparent 1.5px); background-size: 28px 28px">
+        <div class="rj-out" style="position: absolute; inset: 0">
+        <span class="rj-v" aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 18%; width: 1px"></span>
+        <span class="rj-v" aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 50%; width: 1px"></span>
+        <span class="rj-v" aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 82%; width: 1px"></span>
+
+        <div aria-hidden="true" style="position: absolute; left: 50%; top: 50%; margin: -64px 0 0 -17px; display: flex; flex-direction: column; gap: 22px">
+          <span class="rj-in" style="animation-delay: 1.85s"><span class="rj-stretch" style="display: block; width: 34px; height: 4px; border-radius: 999px; background: #5A5F6B"></span></span>
+          <span class="rj-in" style="animation-delay: 1.93s"><span class="rj-stretch" style="display: block; width: 34px; height: 4px; border-radius: 999px; background: #5A5F6B"></span></span>
+          <span class="rj-in" style="animation-delay: 2.01s"><span class="rj-stretch" style="display: block; width: 34px; height: 4px; border-radius: 999px; background: #CDF83C"></span></span>
+          <span class="rj-in" style="animation-delay: 2.09s"><span class="rj-stretch" style="display: block; width: 34px; height: 4px; border-radius: 999px; background: #5A5F6B"></span></span>
+          <span class="rj-in" style="animation-delay: 2.17s"><span class="rj-stretch" style="display: block; width: 34px; height: 4px; border-radius: 999px; background: #5A5F6B"></span></span>
+        </div>
+
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; color: #FFFFFF">
+          <span class="rj-up" style="animation-delay: 2.85s; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: 999px; border: 1.5px solid #CDF83C; font-size: 14px; font-weight: 600; color: #CDF83C">
+            <span style="width: 7px; height: 7px; border-radius: 999px; background: #CDF83C"></span>Now serving R-01
+          </span>
+          <h2 class="rj-up" style="animation-delay: 3s; margin: 0; font-size: clamp(44px, 6vw, 84px); line-height: 1; font-weight: 600; letter-spacing: -0.035em">Welcome backstage.</h2>
+          <p class="rj-up" style="animation-delay: 3.15s; margin: 0; max-width: 560px; font-size: 20px; line-height: 1.45; color: #B9BDC7">You just left the queue. This side shows how easyQ is built.</p>
+        </div>
+        </div>
+
+        <button type="button" class="rj-skip rj-in" onClick="{{ skip }}" style="animation-delay: 1.2s; position: absolute; right: 28px; bottom: 28px; height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer">Skip intro</button>
+      </div>
+      <span class="rj-ring" aria-hidden="true" style="position: absolute; top: 199px; right: 18px; width: 200px; height: 200px; box-sizing: border-box; border-radius: 999px; border: 8px solid #CDF83C; pointer-events: none"></span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ onPage }}" hint-placeholder-val="{{ false }}">
+    <div class="rj-pagein" style="position: absolute; inset: 0; z-index: 20; overflow-y: auto">
+      <dc-import name="RecruiterMode" min-height="min(100vh, 900px)" on-exit="{{ exit }}" hint-size="100%,832px"></dc-import>
+    </div>
+  </sc-if>
+
+
+  <sc-if value="{{ minimized }}" hint-placeholder-val="{{ false }}">
+    <button type="button" class="rq-tab rq-tabin" onClick="{{ restore }}" aria-label="Open recruiter mode ticket" style="position: absolute; top: 236px; right: 0; width: 56px; padding: 10px 0 18px; border: 0; border-radius: 20px 0 0 20px; background: #CDF83C; color: #0B0D12; font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; box-shadow: 0 14px 30px rgba(11, 13, 18, 0.25)">
+      <span style="width: 38px; height: 38px; border-radius: 999px; background: #0B0D12; color: #CDF83C; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">R-01</span>
+      <span style="writing-mode: vertical-rl; transform: rotate(180deg); font-size: 15px; font-weight: 600; white-space: nowrap">Recruiter mode</span>
+    </button>
+  </sc-if>
+
+  <button type="button" class="rq-mob" onClick="{{ go }}" style="position: absolute; top: 100px; left: 16px; right: 16px; height: 60px; border: 0; padding-left: 0; border-radius: 18px; background: #0B0D12; color: #FFFFFF; font-family: inherit; text-align: left; cursor: pointer; align-items: center; gap: 12px; padding-right: 10px; box-shadow: 0 14px 30px rgba(11, 13, 18, 0.3); overflow: hidden">
+    <span style="align-self: stretch; width: 74px; flex-shrink: 0; background: #CDF83C; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; border-right: 2px dashed #0B0D12">R-01</span>
+    <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0">
+      <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Here from my resume?</span>
+      <span style="font-size: 13px; color: #A3A8B3">Recruiter mode · no wait</span>
+    </span>
+    <span style="width: 40px; height: 40px; flex-shrink: 0; border-radius: 999px; background: #CDF83C; display: flex; align-items: center; justify-content: center">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0B0D12" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
+    </span>
+  </button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":832}}'>
+class Component extends DCLogic {
+  componentWillUnmount() { this.clear(); }
+  clear() { clearTimeout(this.t1); clearTimeout(this.t2); }
+  renderVals() {
+    const s = this.state || {};
+    const phase = s.phase || 'live';
+    const cycle = s.cycle || 0;
+    const reduced = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const start = (delay) => {
+      this.clear();
+      if (reduced) { this.setState({ phase: 'page' }); return; }
+      this.t1 = setTimeout(() => this.setState({ phase: 'journey' }), delay);
+      this.t2 = setTimeout(() => this.setState({ phase: 'page' }), delay + 5100);
+    };
+    return {
+      showMachine: phase === 'live' || phase === 'torn' || phase === 'journey',
+      minimized: phase === 'min',
+      torn: phase === 'torn' || phase === 'journey',
+      journey: phase === 'journey' || phase === 'page',
+      onPage: phase === 'page',
+      worldCls: (phase === 'journey' || phase === 'page') ? 'rj-recede' : '',
+      rootBg: (phase === 'journey' || phase === 'page') ? '#0B0D12' : '#F2F2F2',
+      printCls: cycle % 2 ? 'pb' : 'pa',
+      goneCls: (phase === 'torn' || phase === 'journey') ? 'rq-gone' : '',
+      tear: () => { this.setState({ phase: 'torn' }); start(900); },
+      go: () => { this.setState({ phase: 'journey' }); this.clear(); this.t2 = setTimeout(() => this.setState({ phase: 'page' }), 5100); },
+      skip: () => { this.clear(); this.setState({ phase: 'page' }); },
+      exit: () => { this.clear(); this.setState({ phase: 'live', cycle: cycle + 1 }); },
+      dismiss: () => { this.clear(); this.setState({ phase: 'min' }); },
+      restore: () => this.setState({ phase: 'live', cycle: cycle + 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

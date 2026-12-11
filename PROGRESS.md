@@ -690,3 +690,31 @@ Branches: `session-09-launch` (PR #11) and `session-09-followup`
 
 ### Next session
 **Session 10: the NestJS move.** Start the NestJS app that reuses `packages/core`, `contracts` and `auth` unchanged, and run `pnpm test:contract` against it with `API_URL`.
+
+## Recruiter mode (2026-12-11)
+
+Branch: `recruiter-mode`. Outside the numbered plan: a hidden path for recruiters arriving from the resume, built from the three boards in `claude-design/recruiter-mode/`.
+
+### Built
+- **Stage 1, the R-01 ticket** (`components/recruiter/recruiter-ticket.tsx`, `ticket-parts.tsx`): a ticket machine on the hero's right edge.
+  - It prints 0.9 s after load, sways, and tilts on hover with the CTA turning lime.
+  - × folds it into a lime edge tab, and tapping the tab reprints it.
+  - At 820 px and below it becomes a tear-off strip under the header.
+  - The only change to `app/page.tsx` is one `<RecruiterTicket />` inside the hero section.
+- **Stage 2, the portal** (`portal-transition.tsx`): the board's timings. The ticket tears and the portal opens 0.9 s later from the ticket's real position, then the hero recedes, the dots stretch into lines and "Welcome backstage." appears. It navigates to `/recruiter` 5.1 s after the portal opens, once the overlay has faded to dark. Skip intro navigates straight away.
+- **Stage 3, `/recruiter`** (`components/recruiter/backstage/`): the dark backstage page with its seven stops, the sticky LED + rail driven by scroll (`use-journey-scroll.ts`), stops revealed as they scroll in, and SERVED/VERIFIED stamps.
+  - The rail maths is a pure `railState()` in `journey.ts`, with tests in `apps/web/tests/recruiter-journey.test.ts`.
+  - JetBrains Mono is loaded only on this route. The page is `noindex`.
+- **Assets:** the 9 production screenshots are in `public/recruiter/`, and the 10 stack logos are Simple Icons SVGs (CC0) in `public/recruiter/logos/`.
+- **Reduced motion:** every animation is off. The ticket, the strip and Skip go straight to `/recruiter`, and all sections show without the reveal.
+
+### Decisions
+- **Three changes from the boards' copy, agreed with Rohit:**
+  - PR #12 shows as merged ("Implemented · PR #12"). The Roadmap's "In progress" and "Planned" columns now describe sessions 10 and 11–13.
+  - Stop 01's walkthrough card plays the real 45-second film instead of the placeholder.
+- **Keyframes live in a CSS module** (`recruiter.module.css`) with the boards' names, durations and easings. Static layout is Tailwind with the boards' exact values.
+- **Every recruiter root sets `line-height: normal`.** The boards inherit it, but Tailwind's preflight sets 1.5.
+
+### Known issues / notes
+- **The phone strip uses the board's two positions,** 100 px under a one-row header and 164 px under a wrapped one. It picks between them by measuring the real header, because this header still wraps up to about 450 px while the board assumes it only wraps at 430 px.
+- **On viewports shorter than about 700 px,** the bottom of the hanging ticket is clipped by the hero (min(100vh, 900px)), as it would be on the board.

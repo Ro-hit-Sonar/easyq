@@ -28,6 +28,8 @@ apps/web/              Next.js 16 app: pages, components, thin /api/v1 route han
   app/{pricing,use-cases,contact,privacy,terms}  marketing pages (SiteNav/Footer frames)
   components/admin/    admin kit (Pill, Panel, PageTitle), counters section
   components/setup/    setup flow; components/marketing/ pricing, contact form, legal layout
+  components/recruiter/  recruiter mode: R-01 ticket on the landing hero (RecruiterTicket), portal transition,
+                       backstage/ page for app/recruiter (journey.ts = pure rail maths; keyframes in recruiter.module.css)
   components/customer/ customer screens built from the Flow 1–8 and States frames
   components/counter/  counter panels, Up next, transfer dialog, keyboard shortcuts, queue open/close switch
   hooks/use-ticket-live.ts  live ticket state: realtime signal on queue:<id> → re-fetch, 30 s fallback poll (5 s without realtime)
@@ -76,6 +78,7 @@ tests/                 HTTP suites (session 9), shared with NestJS later: contra
 .github/workflows/     ci.yml (check: typecheck/test/build; e2e: contract + Playwright), keep-alive.yml (health every 3 days)
 docs/screenshots/      README images (`SCREENSHOTS=1 API_URL=… pnpm --filter @easyq/tests e2e`)
 claude-design/easyQ Landing Page-project/*.dc.html   the design frames (serve the folder over HTTP to view)
+claude-design/recruiter-mode/   recruiter mode boards: ticket + transition, ticket states, backstage page
 ```
 
 Rules that follow from the layout:

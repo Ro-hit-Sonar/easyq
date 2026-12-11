@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site-header";
 import { CtaBand, SiteFooter } from "@/components/site-footer";
 import { IntroVideo, playIntroVideo } from "@/components/marketing/intro-video";
 import { TryDemoButton } from "@/components/auth/demo";
+import { RecruiterTicket } from "@/components/recruiter/recruiter-ticket";
 import {
   AverageWaitChip,
   BentoPhone,
@@ -184,6 +185,8 @@ export default function HomePage() {
             </span>
           </div>
         </div>
+
+        <RecruiterTicket />
       </section>
 
       {/* ====================================================== 2 · Intro */}
