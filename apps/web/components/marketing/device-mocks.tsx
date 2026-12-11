@@ -56,35 +56,80 @@ const BellIcon = ({ size = 16, stroke = "#FFFFFF" }) => (
 
 /* ------------------------------------------------------------------ Bento */
 
-/** The logo on its construction grid — the export's 240×240 SVG verbatim. */
-export function LogoGridMark() {
+/* A decorative 21×21 QR-style pattern (not a real code): three finder squares
+   plus a fixed scatter of modules. */
+const QR_SIZE = 21;
+const QR_MODULES: [number, number][] = (() => {
+  const cells: [number, number][] = [];
+  const inFinder = (x: number, y: number) =>
+    (x < 8 && y < 8) || (x > 12 && y < 8) || (x < 8 && y > 12);
+  for (let y = 0; y < QR_SIZE; y++) {
+    for (let x = 0; x < QR_SIZE; x++) {
+      if (inFinder(x, y)) continue;
+      // Deterministic pseudo-random fill, roughly half the modules.
+      if (((x * 7 + y * 13 + x * y * 3) % 5) % 2 === 0) cells.push([x, y]);
+    }
+  }
+  return cells;
+})();
+
+function QrFinder({ x, y }: { x: number; y: number }) {
   return (
-    <svg
-      width="240"
-      height="240"
-      viewBox="0 0 240 240"
-      fill="none"
-      role="img"
-      aria-label="easyQ mark on its construction grid"
-      className="h-[200px] w-[200px] sm:h-[240px] sm:w-[240px]"
-    >
-      <g stroke="#C9C9C9" strokeWidth="1">
-        <rect x="30" y="30" width="180" height="180" rx="40" />
-        <path d="M30 0V240M75 20V220M120 0V240M165 20V220M210 0V240" />
-        <path d="M0 30H240M20 75H220M0 120H240M20 165H220M0 210H240" />
-        <path d="M10 10L230 230M230 10L10 230" />
-        <circle cx="120" cy="120" r="60" />
-        <circle cx="120" cy="120" r="90" />
-      </g>
-      <circle cx="112" cy="112" r="46" stroke="#0B0D12" strokeWidth="16" />
-      <path
-        d="M146 146L174 174"
-        stroke="#0B0D12"
-        strokeWidth="16"
-        strokeLinecap="round"
-      />
-      <circle cx="112" cy="112" r="14" fill="#CDF83C" />
-    </svg>
+    <g>
+      <rect x={x + 0.5} y={y + 0.5} width="6" height="6" rx="1.4" fill="none" stroke="#0B0D12" strokeWidth="1" />
+      <rect x={x + 2} y={y + 2} width="3" height="3" rx="0.8" fill="#0B0D12" />
+    </g>
+  );
+}
+
+/** The table-top QR poster a business prints: "Scan to join the queue". */
+export function QrPosterMock() {
+  return (
+    <div className="flex w-[220px] rotate-[-4deg] flex-col items-center gap-3.5 rounded-card bg-surface p-5 shadow-[0_24px_48px_-24px_rgba(11,13,18,0.35)]">
+      <span className="text-[13px] font-medium text-slate">City Clinic · Reception</span>
+      <div className="rounded-field bg-white p-3">
+        <svg
+          width="132"
+          height="132"
+          viewBox={`0 0 ${QR_SIZE} ${QR_SIZE}`}
+          shapeRendering="crispEdges"
+          aria-hidden="true"
+        >
+          {QR_MODULES.map(([x, y]) => (
+            <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#0B0D12" />
+          ))}
+          <QrFinder x={0} y={0} />
+          <QrFinder x={14} y={0} />
+          <QrFinder x={0} y={14} />
+          <rect x="8.5" y="8.5" width="4" height="4" rx="1" fill="#CDF83C" />
+        </svg>
+      </div>
+      <span className="text-[17px] font-semibold tracking-[-0.01em]">Scan to join the queue</span>
+    </div>
+  );
+}
+
+/** A lock-screen web push notification: "You're almost up". */
+export function PushAlertMock() {
+  return (
+    <div className="flex w-full max-w-[340px] items-start gap-3 rounded-card bg-white/[0.94] p-3.5 shadow-[0_18px_40px_-20px_rgba(11,13,18,0.4)]">
+      <span className="flex h-10 w-10 flex-none items-center justify-center rounded-chip bg-lime">
+        <svg width="20" height="20" viewBox="0 0 40 40" fill="none" stroke="#0B0D12" strokeWidth="4.6" strokeLinecap="round" aria-hidden="true">
+          <circle cx="18" cy="18" r="12.5" />
+          <path d="M26.5 26.5L34 34" />
+        </svg>
+      </span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="flex items-center justify-between gap-3 text-[13px] text-slate">
+          <span className="font-semibold text-ink">easyQ</span>
+          now
+        </span>
+        <span className="text-[15px] font-semibold">You&rsquo;re almost up · A-31</span>
+        <span className="text-[13px] leading-[1.35] text-slate">
+          2 people ahead of you. Head back to City Clinic.
+        </span>
+      </span>
+    </div>
   );
 }
 
