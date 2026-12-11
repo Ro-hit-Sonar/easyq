@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>easyQ – Recruiter mode entry states</title>
+<link rel="stylesheet" href="./vendor/google-fonts/fonts.css">
+<script src="./vendor/open-from-disk.js" data-key="968f0470-9dc7-4012-9eb2-92ab0e68c303" data-page="RecruiterStates.dc.html" onerror="if(location.protocol==='file:')document.addEventListener('DOMContentLoaded',function(){document.body.textContent='This page needs the files beside it. Extract the whole .zip file first, then open the page from the extracted folder.'})"></script>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F2F2F2}
+.rs-stage{background-color:#C9CDD6;background-image:url(./assets/8b9d18b8e2cdef902ef391dbb1d166b4.jpg);background-size:cover;background-position:85% 55%}
+.rs-plain{background-color:#E2E4EA}
+.rs-phone{background-color:#C9CDD6;background-image:url(./assets/8b9d18b8e2cdef902ef391dbb1d166b4.jpg);background-size:cover;background-position:50% 60%}
+.rs-paper{-webkit-mask:radial-gradient(circle 5px at 7px 100%,transparent 96%,#000 100%) 0 0/14px 100% repeat-x;mask:radial-gradient(circle 5px at 7px 100%,transparent 96%,#000 100%) 0 0/14px 100% repeat-x}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 1300px; box-sizing: border-box; padding: 64px; background: #F2F2F2; font-family: Urbanist, 'Helvetica Neue', Arial, sans-serif; color: #0B0D12; display: flex; flex-direction: column; gap: 40px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 32px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <h1 style="margin: 0; font-size: 44px; line-height: 1.05; font-weight: 600; letter-spacing: -0.03em">Recruiter mode: the R-01 ticket</h1>
+      <p style="margin: 0; max-width: 720px; font-size: 17px; line-height: 1.5; color: #4A4F5A">A ticket machine mounted on the hero’s right edge. It prints one priority ticket for anyone here from the resume, then waits. Pulling it starts the journey.</p>
+    </div>
+    <span style="display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border-radius: 999px; background: #FFFFFF; font-size: 15px; font-weight: 600; white-space: nowrap">
+      <span style="width: 10px; height: 10px; border-radius: 999px; background: #CDF83C; box-shadow: 0 0 0 3px #0B0D12"></span>
+      Stage 1 of 3 · entry point
+    </span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px">
+    <sc-for list="{{ frames }}" as="f" hint-placeholder-count="6">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 999px; background: #0B0D12; color: #CDF83C; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700">{{ f.num }}</span>
+          <span style="display: flex; flex-direction: column; gap: 1px">
+            <span style="font-size: 18px; font-weight: 600">{{ f.name }}</span>
+            <span style="font-size: 14px; color: #4A4F5A">{{ f.note }}</span>
+          </span>
+        </div>
+
+        <div class="{{ f.stageCls }}" style="position: relative; height: 440px; border-radius: 28px; overflow: hidden">
+          <sc-if value="{{ f.machine }}" hint-placeholder-val="{{ true }}">
+            <div style="position: absolute; top: 24px; right: 0; width: 236px; height: 416px">
+              <div style="position: absolute; top: 108px; right: 26px; width: 184px; height: 330px; overflow: {{ f.ov }}; z-index: 1">
+                <div style="transform: {{ f.printT }}">
+                  <div style="transform-origin: 50% 0; transform: {{ f.tiltT }}">
+                    <div class="rs-paper" style="background: #FFFFFF; padding: 22px 16px 24px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 24px rgba(11, 13, 18, 0.18)">
+                      <div style="display: flex; align-items: center; justify-content: space-between">
+                        <span style="font-size: 13px; font-weight: 600">Recruiter mode</span>
+                        <span style="padding: 3px 9px; border-radius: 999px; background: #CDF83C; font-size: 12px; font-weight: 600">Priority</span>
+                      </div>
+                      <div aria-hidden="true" style="border-top: 1.5px dashed #C9CCD3"></div>
+                      <span style="font-size: 60px; line-height: 0.9; font-weight: 700; letter-spacing: -0.045em">R-01</span>
+                      <span style="font-size: 17px; line-height: 1.2; font-weight: 600">Here from my resume?</span>
+                      <span style="font-size: 14px; line-height: 1.35; color: #4A4F5A">Skip the line and see how easyQ is built.</span>
+                      <span style="display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border-radius: 10px; background: #F2F2F2; font-size: 13px">
+                        <span style="color: #4A4F5A">Your wait</span>
+                        <span style="display: flex; align-items: center; gap: 6px; font-weight: 700"><span style="width: 7px; height: 7px; border-radius: 999px; background: #3B8F2A"></span>0 min</span>
+                      </span>
+                      <button type="button" style="display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 8px 0 16px; border: 0; border-radius: 999px; background: {{ f.ctaBg }}; color: {{ f.ctaInk }}; font-family: inherit; font-size: 15px; font-weight: 600">
+                        Take the fast lane
+                        <span style="width: 32px; height: 32px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B0D12" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <sc-if value="{{ f.torn }}" hint-placeholder-val="{{ false }}">
+                  <div class="rs-paper" aria-hidden="true" style="position: absolute; top: 0; left: 0; width: 184px; height: 22px; background: #FFFFFF"></div>
+                </sc-if>
+              </div>
+
+              <div style="position: absolute; top: 0; right: 0; width: 236px; height: 126px; box-sizing: border-box; padding: 18px 18px 0 18px; border-radius: 30px 0 0 30px; background: #0B0D12; box-shadow: 0 22px 44px rgba(11, 13, 18, 0.35); display: flex; gap: 14px; z-index: 2">
+                <span style="width: 86px; height: 58px; flex-shrink: 0; border-radius: 14px; background: #05070A; box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8); display: flex; align-items: center; justify-content: center; font-size: 27px; font-weight: 700; letter-spacing: -0.02em; color: #CDF83C; text-shadow: 0 0 12px rgba(205, 248, 60, 0.55)">R-01</span>
+                <span style="display: flex; flex-direction: column; gap: 3px; padding-top: 4px">
+                  <span style="font-size: 15px; font-weight: 600; color: #FFFFFF">Recruiter mode</span>
+                  <span style="font-size: 12px; color: #A3A8B3">Priority lane</span>
+                  <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #CDF83C"><span style="width: 7px; height: 7px; border-radius: 999px; background: #CDF83C"></span>Open now</span>
+                </span>
+                <span aria-hidden="true" style="position: absolute; left: 18px; right: 18px; bottom: 14px; height: 8px; border-radius: 4px; background: #000000; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.9); border-bottom: 1px solid #343944"></span>
+              </div>
+
+              <span aria-hidden="true" style="position: absolute; top: -9px; left: -9px; width: 28px; height: 28px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 4px 10px rgba(11, 13, 18, 0.25); display: flex; align-items: center; justify-content: center; z-index: 3">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0B0D12" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+              </span>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ f.hover }}" hint-placeholder-val="{{ false }}">
+            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; top: 402px; right: 70px; z-index: 4"><path d="M5 3l14 8-6 1.6L10 19z" fill="#0B0D12" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"></path></svg>
+          </sc-if>
+
+          <sc-if value="{{ f.torn }}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; left: 20px; bottom: 22px; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 20px 0 14px; border-radius: 999px; background: #0B0D12; color: #FFFFFF; font-size: 15px; font-weight: 600; box-shadow: 0 16px 36px rgba(11, 13, 18, 0.3); z-index: 4">
+              <span aria-hidden="true" style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 999px; border: 3px solid #2A2E37; border-top-color: #CDF83C"></span>
+              Taking you to recruiter mode
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ f.tab }}" hint-placeholder-val="{{ false }}">
+            <span style="position: absolute; top: 24px; right: 0; width: 56px; padding: 10px 0 18px; border-radius: 20px 0 0 20px; background: #CDF83C; display: flex; flex-direction: column; align-items: center; gap: 12px; box-shadow: 0 14px 30px rgba(11, 13, 18, 0.25)">
+              <span style="width: 38px; height: 38px; border-radius: 999px; background: #0B0D12; color: #CDF83C; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700">R-01</span>
+              <span style="writing-mode: vertical-rl; transform: rotate(180deg); font-size: 15px; font-weight: 600; white-space: nowrap">Recruiter mode</span>
+            </span>
+          </sc-if>
+
+          <sc-if value="{{ f.phone }}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; top: 14px; left: 50%; margin-left: -128px; width: 256px; height: 412px; box-sizing: border-box; border: 7px solid #0B0D12; border-radius: 36px; overflow: hidden; box-shadow: 0 20px 40px rgba(11, 13, 18, 0.25)">
+              <div class="rs-phone" style="position: relative; height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 14px 10px; box-sizing: border-box">
+                <div style="display: flex; justify-content: space-between; align-items: center">
+                  <span style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 5px; border-radius: 999px; background: #FFFFFF; font-size: 14px; font-weight: 600; letter-spacing: -0.03em">
+                    <span style="width: 22px; height: 22px; border-radius: 7px; background: #CDF83C"></span>easyQ
+                  </span>
+                  <span style="height: 32px; padding: 0 12px; border-radius: 999px; background: #0B0D12; color: #FFFFFF; display: flex; align-items: center; font-size: 13px; font-weight: 600">Get started</span>
+                </div>
+                <div style="height: 50px; border-radius: 14px; background: #0B0D12; color: #FFFFFF; display: flex; align-items: center; gap: 8px; padding-right: 8px; overflow: hidden; box-shadow: 0 10px 22px rgba(11, 13, 18, 0.3)">
+                  <span style="align-self: stretch; width: 56px; flex-shrink: 0; background: #CDF83C; color: #0B0D12; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; border-right: 2px dashed #0B0D12">R-01</span>
+                  <span style="flex-grow: 1; display: flex; flex-direction: column; min-width: 0">
+                    <span style="font-size: 13px; font-weight: 600; white-space: nowrap">Here from my resume?</span>
+                    <span style="font-size: 13px; color: #A3A8B3">No wait</span>
+                  </span>
+                  <span style="width: 30px; height: 30px; flex-shrink: 0; border-radius: 999px; background: #CDF83C; display: flex; align-items: center; justify-content: center">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0B0D12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
+                  </span>
+                </div>
+                <span style="padding-top: 18px; text-align: center; font-size: 28px; line-height: 1.02; font-weight: 500; letter-spacing: -0.03em">Your place in line, without the line.</span>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const base = { stageCls: 'rs-stage', machine: true, tab: false, phone: false, torn: false, hover: false, printT: 'none', tiltT: 'none', ctaBg: '#0B0D12', ctaInk: '#FFFFFF', ov: 'hidden' };
+    return {
+      frames: [
+        { ...base, num: '1', name: 'Prints on arrival', note: 'Once, 0.9 s after load, with a small stutter', printT: 'translateY(-46%)' },
+        { ...base, num: '2', name: 'Waiting', note: 'Sways gently; LED dot blinks “Open now”' },
+        { ...base, num: '3', name: 'Hover', note: 'Ticket slides out further, button turns lime', hover: true, tiltT: 'translateY(16px) rotate(-2.5deg)', ctaBg: '#CDF83C', ctaInk: '#0B0D12' },
+        { ...base, num: '4', name: 'Pulled', note: 'Stub stays in the slot, stage 2 begins', torn: true, ov: 'visible', tiltT: 'translate(-130px, 40px) rotate(-14deg)' },
+        { ...base, num: '5', name: 'Hidden', note: 'The × folds it into an edge tab; tap to reprint', machine: false, tab: true },
+        { ...base, num: '6', name: 'Phone', note: 'Under 820 px it becomes a tear-off strip', stageCls: 'rs-plain', machine: false, phone: true }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
