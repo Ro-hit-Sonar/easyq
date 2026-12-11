@@ -85,7 +85,12 @@ export class DemoService {
    * 1. a few simulated customers walk away, and new ones arrive (Poisson, by hour and weekday),
    *    keeping each queue between its floor and cap;
    * 2. each simulated counter checks in, serves or no-shows its customer, then calls the next
-   *    one while the line is above its floor.
+   *    one while the line is above its floor;
+   * 3. so the TV and counters always show someone being served: the last customer being served
+   *    in the business stays at the counter until another can be called (quiet hours keep every
+   *    line at its floor), which keeps the daily volume unchanged; and if nobody is called or
+   *    being served at all (a no-show, or a fresh start), one free counter calls anyway and a new
+   *    customer takes their place in line.
    * Counters a real person can sign in to (their staff member has a login) are left alone, and
    * so are visitors' own tickets until they check in: the hold time decides those, as for anyone.
    */
@@ -131,19 +136,49 @@ export class DemoService {
     )
     const active = await repos.tickets.listActiveByBusiness(business.id)
     const byId = new Map(queues.map((q) => [q.id, q]))
+    // Tickets called or being served anywhere in the business, kept up to date through the loop.
+    let busy = active.length
+    const free: CounterRecord[] = []
 
     for (const counter of counters) {
       const current = active.filter((t) => t.counterId === counter.id).at(-1)
-      if (current && !(await this.finish(actor, current, byId.get(current.queueId), now, result))) continue
-      const queueId = this.pick(counter, queues, waiting, withVisitor)
-      if (!queueId) continue
-      const next = await this.tickets.callNextFor(queueId, counter.id)
-      if (next) {
-        result.called++
-        waiting.set(queueId, (waiting.get(queueId) ?? 1) - 1)
+      if (current) {
+        const last = busy === 1 && isSimulatedName(current.name) && current.checkedInAt !== null
+        if (last && !this.pick(counter, queues, waiting, withVisitor)) continue
+        if (!(await this.finish(actor, current, byId.get(current.queueId), now, result))) continue
+        busy--
+      }
+      if (await this.callNext(counter, queues, waiting, withVisitor, false, result)) busy++
+      else free.push(counter)
+    }
+
+    if (busy === 0) {
+      for (const counter of free) {
+        const queueId = await this.callNext(counter, queues, waiting, withVisitor, true, result)
+        if (!queueId) continue
+        if (await this.join(byId.get(queueId)!)) result.joined++
+        break
       }
     }
     return result
+  }
+
+  /** Calls the next customer to `counter` from the line `pick` chooses; the line's id when someone was called. */
+  private async callNext(
+    counter: CounterRecord,
+    queues: QueueRecord[],
+    waiting: Map<string, number>,
+    withVisitor: Set<string>,
+    belowFloor: boolean,
+    result: DemoStepResult,
+  ): Promise<string | null> {
+    const queueId = this.pick(counter, queues, waiting, withVisitor, belowFloor)
+    if (!queueId) return null
+    const next = await this.tickets.callNextFor(queueId, counter.id)
+    if (!next) return null
+    result.called++
+    waiting.set(queueId, (waiting.get(queueId) ?? 1) - 1)
+    return queueId
   }
 
   /** Moves the counter's current customer along. True when the counter is now free. */
@@ -173,13 +208,20 @@ export class DemoService {
    * The counter's queue with the most people above its floor (no floor while a visitor waits in it),
    * or null when every line is at its floor. Calling only above the floor keeps 8 or more waiting
    * and the daily volume steady; new simulated arrivals top a line back up after a visitor's call.
+   * With `belowFloor`, any non-empty line counts: the longest one wins.
    */
-  private pick(counter: CounterRecord, queues: QueueRecord[], waiting: Map<string, number>, withVisitor: Set<string>): string | null {
+  private pick(
+    counter: CounterRecord,
+    queues: QueueRecord[],
+    waiting: Map<string, number>,
+    withVisitor: Set<string>,
+    belowFloor = false,
+  ): string | null {
     let best: string | null = null
     let bestOver = 0
     for (const [i, queue] of queues.entries()) {
       if (!counter.queueIds.includes(queue.id)) continue
-      const floor = withVisitor.has(queue.id) ? 0 : waitingBounds(i, queues.length).floor
+      const floor = belowFloor || withVisitor.has(queue.id) ? 0 : waitingBounds(i, queues.length).floor
       const over = (waiting.get(queue.id) ?? 0) - floor
       if (over > bestOver) {
         best = queue.id

@@ -176,6 +176,17 @@ describe("DemoService.simulate", () => {
     expect(waited).toBeLessThan(20)
   })
 
+  it("always has someone being served, even at 3 am", { timeout: 30_000 }, async () => {
+    const { minutes, repos, waiting, clock } = await clinic()
+    clock.set("2026-12-08T21:30:00.000Z") // 03:00 in India: the quietest hour
+    await minutes(1)
+    for (let i = 0; i < 60; i++) {
+      await minutes(1)
+      expect((await repos.tickets.listActiveByBusiness("demo-1")).length, `minute ${i}`).toBeGreaterThan(0)
+      expect(await waiting()).toBeGreaterThanOrEqual(8)
+    }
+  })
+
   it("serves a visitor who checked in", { timeout: 30_000 }, async () => {
     const { minutes, repos, services } = await clinic()
     const visitor = await services.tickets.join("dq-c", { name: "Asha" })

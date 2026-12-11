@@ -15,8 +15,9 @@ import {
   CounterBoard,
   DashboardMock,
   HandPhone,
-  LogoGridMark,
   MyTicketsPhone,
+  PushAlertMock,
+  QrPosterMock,
   TicketHistoryMock,
   WaitTrendCard,
 } from "@/components/marketing/device-mocks";
@@ -59,6 +60,50 @@ function Caption({
     >
       <span>{title}</span>
       <span className="text-lead">{body}</span>
+    </div>
+  );
+}
+
+/** A numbered "How it works" step: number chip, title, one-line body. */
+function Step({
+  n,
+  title,
+  body,
+  dark = false,
+  className,
+}: {
+  n: string;
+  title: string;
+  body: string;
+  dark?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex max-w-[320px] flex-col gap-3", className)}>
+      <span
+        className={cn(
+          "flex h-8 w-8 items-center justify-center rounded-full text-[13px] font-semibold",
+          dark ? "bg-lime text-ink" : "bg-ink text-white"
+        )}
+      >
+        {n}
+      </span>
+      <span
+        className={cn(
+          "text-[26px] font-semibold leading-[1.15] tracking-[-0.01em]",
+          dark && "text-white"
+        )}
+      >
+        {title}
+      </span>
+      <span
+        className={cn(
+          "text-[16px] leading-[1.45]",
+          dark ? "text-on-dark" : "text-lead"
+        )}
+      >
+        {body}
+      </span>
     </div>
   );
 }
@@ -190,38 +235,55 @@ export default function HomePage() {
         id="how-it-works"
         className="shell box-border px-5 py-20 sm:px-11 sm:py-[104px]"
       >
-        <div className="grid gap-4 min-[821px]:grid-cols-2">
-          <div className="flex h-[360px] items-center justify-center overflow-hidden rounded-bento bg-white min-[821px]:col-start-1 min-[821px]:row-start-1">
-            <LogoGridMark />
+        <div className="mb-12 flex flex-wrap items-end justify-between gap-8 sm:mb-16">
+          <div className="flex max-w-[560px] flex-col gap-10">
+            <SectionHeading>How it works</SectionHeading>
+            <Lead bold="Four steps, no app to install.">
+              Customers join from their phone and come back when it&rsquo;s
+              their turn.
+            </Lead>
           </div>
+        </div>
 
-          <div className="flex h-[220px] items-end justify-between gap-6 overflow-hidden rounded-bento bg-white min-[821px]:col-start-1 min-[821px]:row-start-2">
-            <span
-              aria-hidden="true"
-              className="-mb-1.5 -ml-2 text-[160px] font-medium leading-[0.74] tracking-[-0.04em] sm:text-[260px]"
-            >
-              Aa
-            </span>
-            <div className="flex min-w-0 flex-col gap-4.5 pb-9 pr-10">
-              <span className="text-[34px] font-normal tracking-[-0.01em]">
-                Urbanist
-              </span>
-              <span className="text-[17px] leading-[1.3] tracking-[0.08em] text-slate-2">
-                abcdefghijklmn
-                <br />
-                opqrstuvwxyz
-              </span>
-              <span className="text-[17px] tracking-[0.08em] text-slate-2">
-                0123456789
-              </span>
+        <div className="grid gap-4 min-[821px]:grid-cols-2">
+          <div className="flex flex-col justify-between gap-8 overflow-hidden rounded-bento bg-white p-7 sm:flex-row sm:items-center sm:p-9 min-[821px]:col-start-1 min-[821px]:row-start-1 min-[821px]:min-h-[360px]">
+            <Step
+              n="01"
+              title="Scan to join"
+              body="Customers scan the QR at your door or counter and pick a service. No app, no sign-up."
+            />
+            <div className="flex justify-center sm:pr-2">
+              <QrPosterMock />
             </div>
           </div>
 
-          <div className="relative min-h-[620px] overflow-hidden rounded-bento bg-[#0A0A0A] min-[821px]:col-start-2 min-[821px]:row-span-2 min-[821px]:row-start-1 min-[821px]:min-h-[596px]">
-            <BentoPhone />
+          <div className="relative min-h-[720px] overflow-hidden rounded-bento bg-[#0A0A0A] min-[821px]:col-start-2 min-[821px]:row-span-2 min-[821px]:row-start-1 min-[821px]:min-h-[596px]">
+            <Step
+              n="02"
+              title="Wait anywhere"
+              body="A live ticket shows their place in line and an honest wait time. Grab a coffee."
+              dark
+              className="relative z-10 p-7 sm:p-9 min-[821px]:max-w-[260px]"
+            />
+            <div className="absolute inset-0 top-[170px] min-[821px]:top-0">
+              <BentoPhone />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-6 overflow-hidden rounded-bento bg-indigo-100 p-7 sm:p-9 min-[821px]:col-start-1 min-[821px]:row-start-2">
+            <Step
+              n="03"
+              title="Get a heads-up"
+              body="A web push alert arrives when they're almost up, even with the page closed."
+            />
+            <PushAlertMock />
           </div>
 
           <div className="mark-dark relative flex h-[460px] items-center justify-center overflow-hidden rounded-bento min-[821px]:col-span-2 min-[821px]:row-start-3">
+            <span className="absolute left-7 top-7 flex items-center gap-2 text-[14px] font-semibold text-on-dark sm:left-9 sm:top-9">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-lime text-[13px] text-ink">04</span>
+              Walk up
+            </span>
             <div className="relative flex flex-col items-center gap-[22px] px-6 text-center">
               <span aria-hidden="true" className="mb-1.5 flex items-center gap-3.5">
                 {[0, 1, 2].map((i) => (
@@ -243,6 +305,10 @@ export default function HomePage() {
                   </svg>
                 </span>
                 Now serving A-27
+              </span>
+              <span className="max-w-[440px] text-[16px] leading-[1.45] text-on-dark">
+                Your team calls the next number with one tap. It shows up on
+                their phone and on the screen in the room at the same time.
               </span>
             </div>
           </div>

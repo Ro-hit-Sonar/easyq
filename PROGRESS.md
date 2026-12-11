@@ -635,3 +635,58 @@ Branch: `session-08-demo`
 - Sentry free tier, `/v1/health`, and the GitHub Actions keep-alive ping.
 - Production deploy on Vercel Hobby with Supabase free.
 - README with the demo login and the 45-second promo video.
+
+## Session 9: tests, Sentry, deploy and README (2026-12-09)
+
+Branches: `session-09-launch` (PR #11) and `session-09-followup`
+
+### Built
+- **Health touches the database.** `SystemRepository.ping()` is a new port. Prisma runs `SELECT 1`; in memory it's a no-op. `HealthResponse` now includes `database: "ok"`, and a failed ping returns 500.
+- **`tests/` workspace package** (`@easyq/tests`), with three HTTP suites:
+  - **Contract** (`pnpm test:contract`, 22 tests): every v1 endpoint over HTTP. Each reply is parsed with its zod schema, and every error must match the error shape and its code's status. It also covers 401s, owner B → 403 on owner A's data, staff refusals and the job secret. A coverage test fails if any endpoint in the contract has no case.
+  - **Playwright e2e** (`pnpm test:e2e`, 4 specs), with a customer phone and a staff browser:
+    - join → called → served
+    - leave
+    - the hold time runs out → missed → rejoin
+    - owner A blocked from owner B
+  - **Smoke** (`API_URL=https://easyq.rohittech.in/api pnpm test:smoke`, 6 read-only checks), which can run against production.
+- **How the contract and e2e suites run:**
+  - They start `next start -p 3100` on a local Postgres (`easyq_e2e`), which is migrated and emptied every run. `resetDatabase()` refuses any non-localhost URL.
+  - Sign-in uses three fixed accounts on the real hosted Supabase Auth (`owner-a@`, `owner-b@` and `staff@e2e.easyq.app`, password `E2E_PASSWORD`).
+  - Realtime doesn't fire locally, so the specs dispatch `online` to make pages re-fetch.
+- **README screenshots** come from a `@screenshots` Playwright spec, run against the live demo (`SCREENSHOTS=1 API_URL=… pnpm --filter @easyq/tests e2e`).
+- **CI:** a new `e2e` job (Postgres 15 service, Playwright Chromium, contract and e2e suites, report uploaded on failure). It runs when the repo has the Supabase variables set.
+- **Keep-alive** (`.github/workflows/keep-alive.yml`): every 3 days (and on demand) it GETs `${PRODUCTION_URL}/api/v1/health` and fails unless `status` and `database` are both "ok".
+- **Sentry** (`@sentry/nextjs`, set up with the wizard):
+  - The server, edge and client configs read `NEXT_PUBLIC_SENTRY_DSN` and are off without it, at `tracesSampleRate: 0.1`.
+  - `route()` reports the two `INTERNAL` cases, an unexpected error and a response that breaks the contract; 4xx `AppError`s aren't reported.
+  - Source maps upload only when `SENTRY_AUTH_TOKEN` is set.
+  - The wizard's example page and route were removed after one test error was confirmed in Sentry.
+- **Deploy:** https://easyq.rohittech.in on Vercel (root directory `apps/web`); easyq-psi.vercel.app also works.
+- **README rewritten:** live link, the 45-second film, screenshots, a Mermaid architecture diagram, queue rules, how to run it, and the tests.
+- **Demo always serving** (follow-up):
+  - The last customer being served in a demo business stays at the counter until someone else can be called, so the daily volume is unchanged; the seed test checks it.
+  - If nobody is called or being served at all (a no-show, or a fresh start), one free counter calls anyway and a new customer joins in their place.
+  - A new test runs 60 minutes at 03:00 IST and requires someone being served every minute, with 8 or more waiting.
+- **Tests:** 337 in total (core 136, db 159, web 27, auth 6, push 4, contracts 5), plus 22 contract tests, 4 e2e specs and 6 smoke checks.
+
+### Decisions
+- **Hosted Supabase Auth with a local Postgres for the HTTP suites.** There's no Docker on this machine, so no local Supabase. The server under test never points at Supabase's database, and the fixed e2e accounts are re-created when missing.
+- **The contract suite is backend-agnostic.** It only needs `API_URL`, so session 10+ can point the same suite at NestJS.
+- **Sentry is gated on the DSN,** so local runs, tests and CI send nothing. Sampling at 0.1 stays inside the free tier.
+- **Custom domain** easyq.rohittech.in is `PRODUCTION_URL` and the README link. pg_cron still calls easyq-psi.vercel.app, which serves the same deployment.
+
+### Findings
+- **pg_cron ticks were getting 401 in production,** because Vercel had no `JOB_SECRET` (and no VAPID keys), so the demo had stopped moving. After the env vars were added, every tick since the deploy has returned 200.
+- **The demo looked idle at quiet hours.** Arrivals only topped lines up to their floor and counters only called above it, so with about 0.06 arrivals a minute at night the lines sat at 8 and nobody was ever called. The follow-up above fixes it.
+  - A first attempt called someone whenever nobody was being served. That raised two months of history from about 11,300 to 16,400 tickets, and the seed test caught it in CI.
+  - Holding the last customer instead keeps the volume where it was.
+
+### Known issues / notes
+- **The `next dev` reload loop is still there.** Check UI on `pnpm build && next start`.
+- **The contract and e2e suites need `pnpm build` first;** they don't build anything themselves.
+- **Turbo caches `@easyq/db`'s tests when only `packages/core` changes,** so run `pnpm test --force` after changing the simulation.
+- **A failed typecheck right after deleting a route** comes from Next's stale `.next/types`; `pnpm build` regenerates them.
+
+### Next session
+**Session 10: the NestJS move.** Start the NestJS app that reuses `packages/core`, `contracts` and `auth` unchanged, and run `pnpm test:contract` against it with `API_URL`.
