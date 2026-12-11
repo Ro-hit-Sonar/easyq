@@ -707,6 +707,13 @@ Branch: `recruiter-mode`. Outside the numbered plan: a hidden path for recruiter
   - JetBrains Mono is loaded only on this route. The page is `noindex`.
 - **Assets:** the 9 production screenshots are in `public/recruiter/`, and the 10 stack logos are Simple Icons SVGs (CC0) in `public/recruiter/logos/`.
 - **Reduced motion:** every animation is off. The ticket, the strip and Skip go straight to `/recruiter`, and all sections show without the reveal.
+- **Pinned tab after the hero** (follow-up, 2026-12-12):
+  - Once the hero ticket scrolls out of view, it docks as the lime R-01 edge tab, pinned to the right of the viewport for the rest of the landing page. Clicking it starts the journey from the tab.
+  - Scrolling back to the hero removes the tab and reprints the ticket.
+  - After ×, it stays a tab until tapped. Tapping it at the hero reprints the ticket; tapping it lower down takes the fast lane.
+  - Phones get a compact R-01 tab once the strip has scrolled away.
+  - The rules are a pure `ticketView()` (`ticket-view.ts`, tested), and docking is an IntersectionObserver on a sentinel under the machine head (or the phone strip).
+  - From the pinned tab, the whole page recedes instead of the off-screen hero.
 
 ### Decisions
 - **Three changes from the boards' copy, agreed with Rohit:**

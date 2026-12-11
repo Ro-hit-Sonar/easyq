@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom"
 import { cn } from "@/lib/utils"
 import s from "./recruiter.module.css"
 
@@ -74,23 +75,30 @@ export function MachineHead({ headRef }: { headRef?: React.Ref<HTMLDivElement> }
   )
 }
 
-/** Lime edge tab shown after the machine is hidden; tapping it reprints the ticket. */
-export function TicketTab({ onOpen }: { onOpen: () => void }) {
-  return (
+/**
+ * The lime edge tab, pinned to the right of the viewport. It appears after ×
+ * (tap to reprint) and whenever the hero ticket has scrolled out of view
+ * ("docked": tap to take the fast lane). On phones it only shows docked, as a
+ * compact R-01 tab without the vertical label.
+ */
+export function TicketTab({ docked, onClick }: { docked: boolean; onClick: (el: HTMLElement) => void }) {
+  return createPortal(
     <button
       type="button"
-      onClick={onOpen}
-      aria-label="Open recruiter mode ticket"
+      onClick={(e) => onClick(e.currentTarget)}
+      data-docked={docked || undefined}
+      aria-label={docked ? "Recruiter mode: take the fast lane" : "Open recruiter mode ticket"}
       className={cn(
         s.scope,
         s.tab,
         s.tabIn,
-        "absolute right-0 top-[236px] z-[5] flex w-14 leading-[normal] cursor-pointer flex-col items-center gap-3 rounded-l-[20px] border-0 bg-lime px-0 pb-[18px] pt-2.5 font-[inherit] text-ink shadow-[0_14px_30px_rgba(11,13,18,0.25)]"
+        "fixed right-0 top-[236px] z-40 flex w-14 cursor-pointer flex-col items-center gap-3 rounded-l-[20px] border-0 bg-lime px-0 pb-[18px] pt-2.5 font-sans leading-[normal] text-ink shadow-[0_14px_30px_rgba(11,13,18,0.25)]"
       )}
     >
       <span className="flex h-[38px] w-[38px] items-center justify-center rounded-full bg-ink text-[12px] font-bold text-lime">R-01</span>
-      <span className="rotate-180 whitespace-nowrap text-[15px] font-semibold [writing-mode:vertical-rl]">Recruiter mode</span>
-    </button>
+      <span className={cn(s.tabLabel, "rotate-180 whitespace-nowrap text-[15px] font-semibold [writing-mode:vertical-rl]")}>Recruiter mode</span>
+    </button>,
+    document.body
   )
 }
 

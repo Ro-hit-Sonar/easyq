@@ -98,8 +98,18 @@
 }
 @media (max-width: 820px) {
   .machine,
-  .tab {
+  .tab:not([data-docked]) {
     display: none !important;
+  }
+  /* Phones: once docked, a compact R-01 tab without the vertical label. */
+  .tab {
+    padding-bottom: 10px !important;
+  }
+  .tabLabel {
+    display: none;
+  }
+  .sentinel {
+    top: 224px !important;
   }
   .strip {
     display: flex !important;
